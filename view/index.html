@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>观演视角 · 出发前看看现场</title>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}
+</script>
+<style>
+:root{
+  --bg:#0e1116;--panel:#171c24;--card:#1e2530;--line:#2c3644;
+  --ink:#e8edf4;--muted:#8c98a8;--gold:#d4a948;--accent:#7cc4ff;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);min-height:100vh;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+#app{display:flex;flex-direction:column;height:100vh}
+header{height:56px;flex:0 0 56px;display:flex;align-items:center;gap:12px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);z-index:10}
+header a{color:var(--muted);text-decoration:none;font-size:14px;white-space:nowrap}
+header a:hover{color:var(--gold)}
+header h1{font-size:17px;letter-spacing:.06em;white-space:nowrap}
+header h1 span{color:var(--gold)}
+.spacer{flex:1}
+select,button,input[type=number]{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 11px;font-size:13px;font-family:inherit}
+button{cursor:pointer;transition:.15s}
+button:hover{border-color:var(--gold)}
+button.on{background:var(--gold);color:#1a1408;border-color:var(--gold);font-weight:700}
+main{flex:1;display:flex;min-height:0;position:relative}
+#panel{width:282px;flex:0 0 282px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:14px 14px 30px}
+#panel::-webkit-scrollbar{width:6px}
+#panel::-webkit-scrollbar-thumb{background:var(--line);border-radius:3px}
+.grp{margin-bottom:16px}
+.grp-t{font-size:12px;color:var(--gold);letter-spacing:.1em;margin-bottom:9px;padding-bottom:5px;border-bottom:1px solid var(--line)}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:13px}
+.row label{color:var(--muted);flex:0 0 52px}
+.row .val{margin-left:auto;color:var(--accent);font-variant-numeric:tabular-nums;font-size:12px}
+input[type=range]{flex:1;accent-color:var(--gold);height:4px}
+input[type=number]{width:70px;text-align:center;padding:5px}
+input[type=color]{width:34px;height:26px;border:none;background:none;cursor:pointer}
+select{width:100%}
+.chk{display:flex;align-items:center;gap:7px;font-size:13px;color:var(--muted);cursor:pointer;margin-bottom:6px}
+.chk input{accent-color:var(--gold)}
+.hint{font-size:11px;color:#5f6b7a;line-height:1.6;margin-top:4px}
+#stage{flex:1;position:relative;min-width:0;background:#05070a}
+#stage canvas{display:block;width:100%;height:100%}
+#c2d{display:none;cursor:crosshair}
+#hud{position:absolute;left:14px;top:14px;background:rgba(14,17,22,.78);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font-size:12px;line-height:1.8;pointer-events:none;backdrop-filter:blur(6px)}
+#hud b{color:var(--gold)}
+#hud .dim{color:var(--muted)}
+#loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#05070a;color:var(--muted);font-size:14px;z-index:5;text-align:center;padding:20px}
+#toast{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);background:rgba(14,17,22,.92);border:1px solid var(--gold);color:var(--gold);border-radius:8px;padding:9px 18px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+#toast.show{opacity:1}
+.legend{position:absolute;right:14px;top:14px;background:rgba(14,17,22,.78);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:11px;color:var(--muted);pointer-events:none}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
+@media(max-width:760px){
+  header h1{font-size:14px}
+  #panel{position:absolute;left:0;top:0;bottom:0;z-index:8;transform:translateX(-100%);transition:.2s;box-shadow:6px 0 20px rgba(0,0,0,.4)}
+  #panel.open{transform:none}
+  #togglePanel{display:block}
+  #hud{font-size:11px;padding:8px 10px}
+}
+#togglePanel{display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <button id="togglePanel">☰</button>
+    <a href="/">← 工作台</a>
+    <h1>观演<span>视角</span></h1>
+    <select id="venueSel" title="选择场馆"></select>
+    <button id="mode3d" class="on">3D 视角</button>
+    <button id="mode2d">2D 座位图</button>
+    <div class="spacer"></div>
+    <button id="shareBtn">🔗 分享位置</button>
+  </header>
+  <main>
+    <aside id="panel">
+      <div class="grp">
+        <div class="grp-t">位置</div>
+        <div class="row"><label>分区</label><select id="secSel"></select></div>
+        <div class="row"><label>排</label><input type="range" id="rowR" min="0" max="100" value="40"><span class="val" id="rowV">40</span></div>
+        <div class="row"><label>座</label><input type="range" id="seatR" min="0" max="100" value="50"><span class="val" id="seatV">50</span></div>
+        <div class="row"><label>前后</label><input type="range" id="depthR" min="0" max="100" value="50"><span class="val" id="depthV">中</span></div>
+        <div class="row"><label>横向</label><input type="range" id="lateralR" min="0" max="100" value="50"><span class="val" id="lateralV">中</span></div>
+        <label class="chk"><input type="checkbox" id="standing"> 站席（提高视点）</label>
+        <div class="hint">前后 = 分区内靠前/靠后；横向 = 分区内一侧/另一侧。</div>
+      </div>
+      <div class="grp">
+        <div class="grp-t">舞台</div>
+        <div class="row"><label>布局</label><select id="layoutSel"><option value="end">端舞台（演唱会常见）</option><option value="center">中央舞台</option></select></div>
+        <div class="row"><label>场次</label><input type="text" id="dateInput" placeholder="2026-09-12" style="flex:1;padding:5px 8px"></div>
+      </div>
+      <div class="grp">
+        <div class="grp-t">现场氛围</div>
+        <div class="row"><label>应援色</label><input type="color" id="colorInput" value="#ffd54a"><span class="val" id="colorV">#FFD54A</span></div>
+        <div class="row"><label>灯光</label><input type="range" id="lightR" min="0" max="100" value="50"><span class="val" id="lightV">50%</span></div>
+        <div class="row"><label>亮度</label><input type="range" id="brightR" min="10" max="200" value="100"><span class="val" id="brightV">1.0×</span></div>
+        <label class="chk"><input type="checkbox" id="waveChk" checked> 挥动荧光棒</label>
+      </div>
+      <div class="grp">
+        <div class="grp-t">视角</div>
+        <button id="resetBtn" style="width:100%">↺ 重置视角与参数</button>
+        <div class="hint" style="margin-top:10px">拖动 3D 区域旋转视角，滚轮缩放。点击 2D 座位图的分区可直接选位。</div>
+      </div>
+      <div class="grp">
+        <div class="grp-t">说明</div>
+        <div class="hint">本项目为演示性复刻：场馆几何、分区、排座均为程序化示意，非真实场馆实测数据，不代表任何演出实际座位或门票信息。</div>
+      </div>
+    </aside>
+    <div id="stage">
+      <canvas id="c3d"></canvas>
+      <canvas id="c2d"></canvas>
+      <div id="hud"></div>
+      <div class="legend" id="legend"></div>
+      <div id="toast"></div>
+      <div id="loading">正在构建场馆…</div>
+    </div>
+  </main>
+</div>
+<script type="module">
+import * as THREE from 'three';
+
+// ---------- 场馆数据（程序化示意，非实测） ----------
+const VENUES = {
+  'birds-nest': {
+    name:'国家体育场 · 鸟巢', shape:'oval', p:2, a:1, b:.82, scale:118,
+    tiers:[
+      {id:'1',name:'一层看台',inner:.60,width:.15,base:2,rows:26,rise:.44},
+      {id:'2',name:'二层看台',inner:.78,width:.17,base:14,rows:28,rise:.46}
+    ],
+    secCount:32, stage:'end'
+  },
+  'gym': {
+    name:'体育馆 · 矩形馆', shape:'rect', p:4.5, a:1, b:.72, scale:74,
+    tiers:[
+      {id:'1',name:'一层看台',inner:.64,width:.19,base:2,rows:20,rise:.42},
+      {id:'2',name:'二层看台',inner:.86,width:.12,base:10,rows:14,rise:.45}
+    ],
+    secCount:24, stage:'end'
+  },
+  'dome': {
+    name:'巨蛋 · 圆顶馆', shape:'circle', p:2, a:1, b:1, scale:92,
+    tiers:[
+      {id:'1',name:'一层看台',inner:.58,width:.16,base:2,rows:22,rise:.40},
+      {id:'2',name:'二层看台',inner:.77,width:.18,base:11,rows:26,rise:.42}
+    ],
+    secCount:28, stage:'end'
+  }
+};
+const DEFAULT = {venue:'birds-nest',section:'1-05',depth:45,lateral:50,standing:0,date:'2026-09-12',layout:'end',lang:'zh',color:'#ffd54a',light:50,bright:100};
+const state = {...DEFAULT};
+let sections=[], selected=null, venue=null;
+let renderer,scene,camera,controls=null,viewMode='3d';
+let stageGroup, crowd, floorMesh, tierMeshes=[], lights={};
+let clock=new THREE.Clock();
+
+// ---------- 工具 ----------
+function superEllipse(ang,r,v){
+  const p=v.p,c=Math.cos(ang),s=Math.sin(ang);
+  return [
+    v.a*r*Math.sign(c)*Math.pow(Math.abs(c),2/p)*v.scale,
+    v.b*r*Math.sign(s)*Math.pow(Math.abs(s),2/p)*v.scale
+  ];
+}
+function buildSections(v){
+  const out=[];
+  v.tiers.forEach((t,ti)=>{
+    for(let i=0;i<v.secCount;i++){
+      const a0=i/v.secCount*Math.PI*2, a1=(i+1)/v.secCount*Math.PI*2;
+      out.push({id:`${ti+1}-${String(i+1).padStart(2,'0')}`,tier:ti,a0,a1,
+        label:`${t.name} · ${String(i+1).padStart(2,'0')}区`});
+    }
+  });
+  return out;
+}
+function seatPos(sec,depth,lateral,standing){
+  const t=venue.tiers[sec.tier];
+  const ang=sec.a0+(sec.a1-sec.a0)*(lateral/100);
+  const d=depth/100;
+  const r=t.inner+t.width*d;
+  const [x,z]=superEllipse(ang,r,venue);
+  const y=t.base+d*t.rows*t.rise+(standing?1.65:1.05);
+  return new THREE.Vector3(x,y,z);
+}
+function stageCenter(){
+  if(state.layout==='center') return new THREE.Vector3(0,3,0);
+  return new THREE.Vector3(0,3,-venue.b*venue.scale*.60);
+}
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),2200);
+}
+function syncURL(){
+  const q=new URLSearchParams({
+    venue:state.venue,section:state.section,depth:state.depth,lateral:state.lateral,
+    standing:state.standing,date:state.date,layout:state.layout,lang:state.lang
+  });
+  history.replaceState(null,'',location.pathname+'?'+q.toString());
+}
+function readURL(){
+  const q=new URLSearchParams(location.search);
+  DEFAULT_KEYS.forEach(k=>{if(q.has(k)) state[k]=q.get(k)});
+  state.depth=+state.depth||0;state.lateral=+state.lateral||0;
+  state.standing=state.standing==='1'?1:0;
+}
+const DEFAULT_KEYS=['venue','section','depth','lateral','standing','date','layout','lang'];
+
+// ---------- 3D 场景 ----------
+function sectorGeom(t,a0,a1,seg=8){
+  const verts=[],uvs=[],idx=[];
+  for(let i=0;i<=seg;i++){
+    const ang=a0+(a1-a0)*i/seg;
+    const [x0,z0]=superEllipse(ang,t.inner,venue);
+    const [x1,z1]=superEllipse(ang,t.inner+t.width,venue);
+    const y0=t.base,y1=t.base+t.rows*t.rise;
+    verts.push(x0,y0,z0, x1,y1,z1);
+    uvs.push(0,i/seg,1,i/seg);
+  }
+  for(let i=0;i<seg;i++){const k=i*2;idx.push(k,k+1,k+3,k,k+3,k+2)}
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));
+  g.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+  g.setIndex(idx);g.computeVertexNormals();
+  return g;
+}
+function buildVenue(){
+  venue=VENUES[state.venue]||VENUES['birds-nest'];
+  sections=buildSections(venue);
+  scene=new THREE.Scene();
+  scene.background=new THREE.Color(0x05070a);
+  scene.fog=new THREE.Fog(0x05070a,venue.scale*2.2,venue.scale*5.5);
+  camera=new THREE.PerspectiveCamera(58,1,.1,3000);
+  renderer=new THREE.WebGLRenderer({canvas:document.getElementById('c3d'),antialias:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.shadowMap.enabled=false;
+
+  // 灯光
+  scene.add(new THREE.HemisphereLight(0x9fb6d8,0x0a0e14,.55));
+  lights.amb=new THREE.AmbientLight(0xffffff,.35);scene.add(lights.amb);
+  lights.key=new THREE.DirectionalLight(0xffffff,.5);lights.key.position.set(60,140,40);scene.add(lights.key);
+  lights.stage=new THREE.PointLight(0xffd54a,180,venue.scale*2.4,1.6);
+  lights.stage.position.copy(stageCenter());scene.add(lights.stage);
+
+  // 场地地板
+  const floorGeo=new THREE.CircleGeometry(1,96);
+  floorMesh=new THREE.Mesh(floorGeo,new THREE.MeshStandardMaterial({color:0x12251c,roughness:.95}));
+  floorMesh.scale.set(venue.a*venue.scale*.66,venue.b*venue.scale*.66,1);
+  floorMesh.rotation.x=-Math.PI/2;floorMesh.position.y=.02;
+  scene.add(floorMesh);
+
+  // 看台分区
+  tierMeshes=[];
+  sections.forEach((sec,i)=>{
+    const t=venue.tiers[sec.tier];
+    const geo=sectorGeom(t,sec.a0+.006,sec.a1-.006);
+    const base=new THREE.Color(sec.tier===0?0x243244:0x1c2836);
+    const mat=new THREE.MeshStandardMaterial({color:base,roughness:.85,metalness:.05,side:THREE.DoubleSide});
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.userData.sec=sec;mesh.userData.base=base.clone();
+    scene.add(mesh);tierMeshes.push(mesh);
+  });
+
+  // 观众点
+  const pts=[],colorAttr=[];
+  sections.forEach(sec=>{
+    const t=venue.tiers[sec.tier];
+    for(let i=0;i<26;i++){
+      const ang=sec.a0+(sec.a1-sec.a0)*(.06+.88*Math.random());
+      const d=.06+.9*Math.random();
+      const r=t.inner+t.width*d;
+      const [x,z]=superEllipse(ang,r,venue);
+      pts.push(x,t.base+d*t.rows*t.rise+.35,z);
+      colorAttr.push(1,1,1);
+    }
+  });
+  const pg=new THREE.BufferGeometry();
+  pg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+  pg.setAttribute('color',new THREE.Float32BufferAttribute(colorAttr,3));
+  crowd=new THREE.Points(pg,new THREE.PointsMaterial({size:1.5,vertexColors:true,transparent:true,opacity:.9,sizeAttenuation:true}));
+  scene.add(crowd);
+  crowd.userData.basePositions=Float32Array.from(pts);
+
+  // 舞台
+  stageGroup=new THREE.Group();
+  const sc=stageCenter();
+  const plat=new THREE.Mesh(new THREE.BoxGeometry(venue.scale*.42,1.6,venue.scale*.13),
+    new THREE.MeshStandardMaterial({color:0x151a22,roughness:.6}));
+  plat.position.set(sc.x,.8,sc.z);stageGroup.add(plat);
+  const screen=new THREE.Mesh(new THREE.PlaneGeometry(venue.scale*.40,venue.scale*.115),
+    new THREE.MeshBasicMaterial({color:0x2b3a52,side:THREE.DoubleSide}));
+  screen.position.set(sc.x,6.2,sc.z+(state.layout==='center'?0:venue.scale*.068));
+  screen.lookAt(0,6,venue.b*venue.scale*.3);stageGroup.add(screen);
+  stageGroup.userData.screen=screen;
+  for(let i=0;i<8;i++){
+    const beam=new THREE.Mesh(new THREE.ConeGeometry(1.1,26,8,1,true),
+      new THREE.MeshBasicMaterial({color:0xffd54a,transparent:true,opacity:.06,side:THREE.DoubleSide,depthWrite:false}));
+    beam.position.set(sc.x+(i-3.5)*venue.scale*.05,15,sc.z);
+    beam.rotation.z=(i-3.5)*.12;stageGroup.add(beam);
+  }
+  scene.add(stageGroup);
+  applyAtmosphere();
+
+  document.getElementById('loading').style.display='none';
+  resize();updateSelection();draw2D();
+}
+function applyAtmosphere(){
+  const col=new THREE.Color(state.color);
+  lights.stage.color.copy(col);
+  lights.stage.intensity=40+state.light*1.6;
+  lights.amb.intensity=.08+state.bright/100*.34;
+  lights.key.intensity=.14+state.bright/100*.45;
+  if(stageGroup){
+    stageGroup.children.forEach(c=>{if(c.geometry&&c.geometry.type==='ConeGeometry') c.material.color.copy(col)});
+    if(stageGroup.userData.screen) stageGroup.userData.screen.material.color.copy(col).multiplyScalar(.35);
+  }
+  if(crowd){
+    const ca=crowd.geometry.attributes.color;
+    for(let i=0;i<ca.count;i++) ca.setXYZ(i,col.r,col.g,col.b);
+    ca.needsUpdate=true;
+  }
+}
+function resize(){
+  if(!renderer)return;
+  const st=document.getElementById('stage');
+  const w=st.clientWidth,h=st.clientHeight;
+  renderer.setSize(w,h,false);
+  camera.aspect=w/h;camera.updateProjectionMatrix();
+  const c2=document.getElementById('c2d');
+  c2.width=w;c2.height=h;
+}
+function updateSelection(){
+  selected=sections.find(s=>s.id===state.section)||sections[0];
+  if(!selected)return;
+  state.section=selected.id;
+  // 高亮
+  tierMeshes.forEach(m=>{
+    m.material.color.copy(m.userData.sec===selected?new THREE.Color(0xd4a948):m.userData.base);
+  });
+  // 相机
+  const p=seatPos(selected,state.depth,state.lateral,state.standing);
+  const look=stageCenter();
+  camera.position.copy(p);
+  camera.lookAt(look.x,look.y+2,look.z);
+  // HUD
+  const t=venue.tiers[selected.tier];
+  const rowNo=Math.round(1+state.depth/100*(t.rows-1));
+  document.getElementById('hud').innerHTML=
+    `<b>${venue.name}</b><br><span class="dim">${selected.label}</span><br>`+
+    `第 ${rowNo} 排 · 横向 ${state.lateral}%<br>`+
+    `<span class="dim">${state.date||'自由预览'} · ${state.layout==='center'?'中央舞台':'端舞台'}</span>`;
+  document.getElementById('secSel').value=state.section;
+  syncURL();draw2D();
+}
+function animate(){
+  requestAnimationFrame(animate);
+  const t=clock.getElapsedTime();
+  if(crowd&&state.wave===true){
+    const pos=crowd.geometry.attributes.position,base=crowd.userData.basePositions;
+    for(let i=0;i<pos.count;i++){
+      const x=base[i*3],y=base[i*3+1],z=base[i*3+2];
+      pos.setY(i,y+Math.sin(t*3+x*.05+z*.03)*1.1);
+    }
+    pos.needsUpdate=true;
+  }
+  if(renderer&&scene&&camera)renderer.render(scene,camera);
+}
+
+// ---------- 2D 座位图 ----------
+function draw2D(){
+  const c=document.getElementById('c2d');
+  if(!c.width)return;
+  const ctx=c.getContext('2d'),w=c.width,h=c.height;
+  ctx.fillStyle='#05070a';ctx.fillRect(0,0,w,h);
+  const cx=w/2,cy=h/2,R=Math.min(w,h)*.40;
+  const ellipse=(r)=>{ctx.beginPath();
+    for(let i=0;i<=128;i++){
+      const a=i/128*Math.PI*2;
+      const [x,z]=superEllipse(a,r,{p:venue.p,a:venue.a,b:venue.b,scale:1});
+      const px=cx+x*R,py=cy+z*R;
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py);
+    }
+    ctx.closePath();
+  };
+  // 场地
+  ellipse(venue.tiers[0].inner*.98);ctx.fillStyle='#10251c';ctx.fill();ctx.strokeStyle='#24402f';ctx.stroke();
+  // 舞台
+  const sc=stageCenter();
+  const sx=cx+sc.x/venue.scale*R*.66, sy=cy+sc.z/venue.scale*R*.66;
+  ctx.fillStyle='#d4a948';ctx.beginPath();ctx.arc(sx,sy,Math.max(5,R*.035),0,7);ctx.fill();
+  // 分区
+  sections.forEach(sec=>{
+    const t=venue.tiers[sec.tier];
+    ctx.beginPath();
+    for(let i=0;i<=8;i++){
+      const a=sec.a0+(sec.a1-sec.a0)*i/8;
+      const [x,z]=superEllipse(a,t.inner,{p:venue.p,a:venue.a,b:venue.b,scale:1});
+      i?ctx.lineTo(cx+x*R,cy+z*R):ctx.moveTo(cx+x*R,cy+z*R);
+    }
+    for(let i=8;i>=0;i--){
+      const a=sec.a0+(sec.a1-sec.a0)*i/8;
+      const [x,z]=superEllipse(a,t.inner+t.width,{p:venue.p,a:venue.a,b:venue.b,scale:1});
+      ctx.lineTo(cx+x*R,cy+z*R);
+    }
+    ctx.closePath();
+    ctx.fillStyle=sec===selected?'#d4a948':(sec.tier===0?'#26354a':'#1d2a3a');
+    ctx.fill();ctx.strokeStyle='#0a0e14';ctx.lineWidth=1;ctx.stroke();
+  });
+  // 当前座位
+  if(selected){
+    const p=seatPos(selected,state.depth,state.lateral,0);
+    ctx.beginPath();
+    ctx.arc(cx+p.x/venue.scale*R,cy+p.z/venue.scale*R,4,0,7);
+    ctx.fillStyle='#fff';ctx.fill();
+  }
+  ctx.fillStyle='#8c98a8';ctx.font='13px sans-serif';ctx.textAlign='center';
+  ctx.fillText('点击分区选择位置 · 金色为当前分区 · 圆点为舞台',w/2,h-24);
+}
+function pick2D(ev){
+  const c=document.getElementById('c2d'),r=c.getBoundingClientRect();
+  const x=ev.clientX-r.left-c.width/2,y=ev.clientY-r.top-c.height/2;
+  const R=Math.min(c.width,c.height)*.40;
+  const ang=Math.atan2(y/(venue.b),x/(venue.a));
+  const norm=(ang+Math.PI*2)%(Math.PI*2);
+  const radius=Math.hypot(x/R/venue.a,y/R/venue.b);
+  let found=null;
+  for(const sec of sections){
+    const t=venue.tiers[sec.tier];
+    if(radius>=t.inner&&radius<=t.inner+t.width&&norm>=sec.a0&&norm<=sec.a1){found=sec;break}
+  }
+  if(found){state.section=found.id;updateSelection();toast('已选 '+found.label)}
+}
+
+// ---------- UI ----------
+function initUI(){
+  const vs=document.getElementById('venueSel');
+  if(vs.options.length===0){
+    Object.entries(VENUES).forEach(([id,v])=>{
+      const o=document.createElement('option');o.value=id;o.textContent=v.name;vs.appendChild(o);
+    });
+  }
+  vs.value=state.venue;
+  const ss=document.getElementById('secSel');
+  ss.innerHTML='';
+  [...new Set(sections.map(s=>s.tier))].forEach(ti=>{
+    const og=document.createElement('optgroup');
+    og.label=venue.tiers[ti].name;
+    sections.filter(s=>s.tier===ti).forEach(s=>{
+      const o=document.createElement('option');o.value=s.id;
+      o.textContent=String(sections.indexOf(s)+1).padStart(2,'0')+' 区';og.appendChild(o);
+    });
+    ss.appendChild(og);
+  });
+  ss.value=state.section;
+  document.getElementById('rowR').value=state.depth;
+  document.getElementById('seatR').value=state.lateral;
+  document.getElementById('depthR').value=state.depth;
+  document.getElementById('lateralR').value=state.lateral;
+  document.getElementById('standing').checked=!!state.standing;
+  document.getElementById('layoutSel').value=state.layout;
+  document.getElementById('dateInput').value=state.date||'';
+  document.getElementById('colorInput').value=state.color;
+  document.getElementById('lightR').value=state.light;
+  document.getElementById('brightR').value=state.bright;
+  document.getElementById('waveChk').checked=state.wave!==false;
+  updateLabels();
+}
+function updateLabels(){
+  document.getElementById('rowV').textContent=document.getElementById('rowR').value;
+  document.getElementById('seatV').textContent=document.getElementById('seatR').value;
+  const d=+document.getElementById('depthR').value;
+  document.getElementById('depthV').textContent=d<34?'靠前':d>66?'靠后':'中';
+  const l=+document.getElementById('lateralR').value;
+  document.getElementById('lateralV').textContent=l<34?'一侧':l>66?'另一侧':'中';
+  document.getElementById('colorV').textContent=document.getElementById('colorInput').value.toUpperCase();
+  document.getElementById('lightV').textContent=document.getElementById('lightR').value+'%';
+  document.getElementById('brightV').textContent=(+document.getElementById('brightR').value/100).toFixed(1)+'×';
+}
+function bind(){
+  document.getElementById('venueSel').onchange=e=>{state.venue=e.target.value;state.section='1-05';rebuild()};
+  document.getElementById('secSel').onchange=e=>{state.section=e.target.value;updateSelection()};
+  ['rowR','seatR','depthR','lateralR'].forEach(id=>{
+    document.getElementById(id).oninput=e=>{
+      const v=+e.target.value;
+      if(id==='rowR'||id==='depthR')state.depth=v;else state.lateral=v;
+      document.getElementById('rowR').value=state.depth;
+      document.getElementById('depthR').value=state.depth;
+      document.getElementById('seatR').value=state.lateral;
+      document.getElementById('lateralR').value=state.lateral;
+      updateLabels();updateSelection();
+    };
+  });
+  document.getElementById('standing').onchange=e=>{state.standing=e.target.checked?1:0;updateSelection()};
+  document.getElementById('layoutSel').onchange=e=>{state.layout=e.target.value;rebuild()};
+  document.getElementById('dateInput').onchange=e=>{state.date=e.target.value;syncURL();updateSelection()};
+  document.getElementById('colorInput').oninput=e=>{state.color=e.target.value;applyAtmosphere();updateLabels()};
+  document.getElementById('lightR').oninput=e=>{state.light=+e.target.value;applyAtmosphere();updateLabels()};
+  document.getElementById('brightR').oninput=e=>{state.bright=+e.target.value;applyAtmosphere();updateLabels()};
+  document.getElementById('waveChk').onchange=e=>{state.wave=e.target.checked};
+  document.getElementById('resetBtn').onclick=()=>{
+    Object.assign(state,DEFAULT);initUI();rebuild();toast('已重置');
+  };
+  const setMode=m=>{
+    viewMode=m;
+    document.getElementById('mode3d').classList.toggle('on',m==='3d');
+    document.getElementById('mode2d').classList.toggle('on',m==='2d');
+    document.getElementById('c3d').style.display=m==='3d'?'block':'none';
+    document.getElementById('c2d').style.display=m==='2d'?'block':'none';
+    if(m==='2d')draw2D();
+  };
+  document.getElementById('mode3d').onclick=()=>setMode('3d');
+  document.getElementById('mode2d').onclick=()=>setMode('2d');
+  document.getElementById('c2d').onclick=pick2D;
+  document.getElementById('shareBtn').onclick=async()=>{
+    syncURL();
+    const url=location.href;
+    try{await navigator.clipboard.writeText(url);toast('链接已复制')}
+    catch{toast('请复制地址栏链接')}
+  };
+  document.getElementById('togglePanel').onclick=()=>document.getElementById('panel').classList.toggle('open');
+  window.addEventListener('resize',()=>{resize();draw2D()});
+  // 3D 拖拽旋转 / 滚轮缩放
+  let drag=false,px=0,py=0,orbit={yaw:null,pitch:null};
+  const c3=document.getElementById('c3d');
+  c3.onpointerdown=e=>{drag=true;px=e.clientX;py=e.clientY;c3.setPointerCapture(e.pointerId)};
+  c3.onpointerup=()=>{drag=false};
+  c3.onpointermove=e=>{
+    if(!drag||viewMode!=='3d')return;
+    const dx=e.clientX-px,dy=e.clientY-py;px=e.clientX;py=e.clientY;
+    orbit.yaw=(orbit.yaw||0)+dx*.004;
+    orbit.pitch=Math.max(-.6,Math.min(.6,(orbit.pitch||0)+dy*.003));
+    const p=seatPos(selected,state.depth,state.lateral,state.standing);
+    const look=stageCenter();
+    const dir=new THREE.Vector3().subVectors(p,look);
+    const sph=new THREE.Spherical().setFromVector3(dir);
+    sph.theta+=dx*.004;sph.phi=Math.max(.4,Math.min(2.6,sph.phi+dy*.003));
+    camera.position.copy(look).add(new THREE.Vector3().setFromSpherical(sph));
+    camera.lookAt(look.x,look.y+2,look.z);
+    camera.userData.orbit=orbit;
+  };
+  c3.onwheel=e=>{
+    if(viewMode!=='3d')return;
+    e.preventDefault();
+    const look=stageCenter();
+    const dir=new THREE.Vector3().subVectors(camera.position,look);
+    dir.multiplyScalar(e.deltaY>0?1.08:.92);
+    camera.position.copy(look).add(dir);
+  };
+  document.getElementById('legend').innerHTML=
+    '<i style="background:#d4a948"></i>当前分区<br><i style="background:#26354a"></i>一层看台<br><i style="background:#1d2a3a"></i>二层看台';
+}
+function rebuild(){
+  document.getElementById('loading').style.display='flex';
+  requestAnimationFrame(()=>{
+    if(renderer){renderer.dispose()}
+    document.getElementById('secSel').innerHTML='';
+    buildVenue();initUI();
+  });
+}
+
+// ---------- 启动 ----------
+readURL();
+venue=VENUES[state.venue]||VENUES['birds-nest'];
+sections=buildSections(venue);
+if(!sections.find(s=>s.id===state.section))state.section=sections[0].id;
+initUI();
+buildVenue();
+bind();
+animate();
+</script>
+</body>
+</html>
