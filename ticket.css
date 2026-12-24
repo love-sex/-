@@ -1,0 +1,237 @@
+/* ===========================================================
+   旅行票根（ticket.css）
+   选一张旅行照 + 城市 + 日期 → 一张纪念票根，可存图发朋友圈。
+   沿用工作台的暖棕主题变量，不引入新字体、不引入外部依赖。
+   =========================================================== */
+
+#ticketApp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  #ticketApp { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* ---------- 表单区 ---------- */
+.ticket-step {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  color: var(--accent-deep, #a8833a);
+  margin: 0 0 8px;
+}
+
+.ticket-step:not(:first-child) { margin-top: 18px; }
+
+.ticket-drop {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1.5px dashed rgba(var(--primary-rgb, 61 40 23), .25);
+  border-radius: var(--radius-sm, 8px);
+  background: rgba(var(--primary-rgb, 61 40 23), .03);
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+
+.ticket-drop:hover,
+.ticket-drop.is-over {
+  border-color: var(--accent, #c9a35a);
+  background: rgba(201, 163, 90, .10);
+}
+
+.ticket-drop-icon { font-size: 22px; line-height: 1; }
+
+.ticket-drop-text { font-size: 13px; color: var(--text-secondary, #7d6650); line-height: 1.5; }
+
+.ticket-drop-text b { color: var(--text, #2d1f15); font-size: 13px; }
+
+.ticket-drop input[type="file"] { display: none; }
+
+.ticket-photo-name {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--muted, #9c846b);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.ticket-field { display: flex; flex-direction: column; gap: 5px; }
+
+.ticket-field.is-wide { grid-column: 1 / -1; }
+
+.ticket-field label {
+  font-size: 12px;
+  color: var(--text-secondary, #7d6650);
+  font-weight: 600;
+}
+
+.ticket-field input {
+  width: 100%;
+  padding: 9px 11px;
+  font-size: 14px;
+  color: var(--text, #2d1f15);
+  background: var(--bg-soft, #fffaf0);
+  border: 1px solid rgba(var(--primary-rgb, 61 40 23), .12);
+  border-radius: var(--radius-sm, 8px);
+  font-family: inherit;
+}
+
+.ticket-field input:focus {
+  outline: none;
+  border-color: var(--accent, #c9a35a);
+  box-shadow: 0 0 0 3px rgba(201, 163, 90, .15);
+}
+
+/* ---------- 模板选择 ---------- */
+.ticket-themes { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.ticket-theme {
+  flex: 1 1 0;
+  min-width: 88px;
+  padding: 10px 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary, #7d6650);
+  background: var(--bg-soft, #fffaf0);
+  border: 1px solid rgba(var(--primary-rgb, 61 40 23), .12);
+  border-radius: var(--radius-sm, 8px);
+  cursor: pointer;
+  transition: all .15s;
+}
+
+.ticket-theme small {
+  display: block;
+  margin-top: 3px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--muted, #9c846b);
+}
+
+.ticket-theme.is-active {
+  color: #fff;
+  background: var(--primary, #3d2817);
+  border-color: var(--primary, #3d2817);
+}
+
+.ticket-theme.is-active small { color: rgba(255, 255, 255, .65); }
+
+/* ---------- 预览区 ---------- */
+.ticket-preview-card { display: flex; flex-direction: column; gap: 12px; }
+
+#ticketCanvas {
+  display: block;
+  width: 100%;
+  max-width: 420px;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 10px;
+  box-shadow: 0 10px 30px rgba(61, 40, 23, .18);
+  background: #efe4cf;
+}
+
+.ticket-actions { display: flex; gap: 8px; }
+.ticket-actions .btn { flex: 1; }
+
+.ticket-tip {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted, #9c846b);
+  text-align: center;
+}
+
+/* ---------- 我的票根 ---------- */
+.ticket-history {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.ticket-history .ticket-empty { grid-column: 1 / -1; }
+
+.ticket-item {
+  position: relative;
+  border-radius: var(--radius-sm, 8px);
+  overflow: hidden;
+  background: var(--bg-soft, #fffaf0);
+  border: 1px solid rgba(var(--primary-rgb, 61 40 23), .08);
+  cursor: pointer;
+  transition: transform .15s, box-shadow .15s;
+}
+
+.ticket-item:hover { transform: translateY(-2px); box-shadow: var(--shadow, 0 2px 10px rgba(61, 40, 23, .08)); }
+
+.ticket-item img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: #e8ddc8;
+}
+
+.ticket-item-meta {
+  padding: 6px 8px 8px;
+  font-size: 11px;
+  line-height: 1.45;
+  color: var(--text-secondary, #7d6650);
+}
+
+.ticket-item-meta b {
+  display: block;
+  font-size: 12px;
+  color: var(--text, #2d1f15);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ticket-item-del {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 22px;
+  height: 22px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  line-height: 1;
+  color: #fff;
+  background: rgba(45, 31, 21, .55);
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s;
+}
+
+.ticket-item:hover .ticket-item-del { opacity: 1; }
+
+.ticket-empty {
+  margin-top: 12px;
+  padding: 22px 12px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted, #9c846b);
+  border: 1px dashed rgba(var(--primary-rgb, 61 40 23), .15);
+  border-radius: var(--radius-sm, 8px);
+}
+
+@media (max-width: 480px) {
+  .ticket-fields { grid-template-columns: 1fr; }
+  .ticket-history { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ticket-item-del { opacity: 1; }
+}

@@ -36,7 +36,7 @@
     <link rel="preload" as="image" href="assets/login/card-1.webp" fetchpriority="high">
 
     <!-- 原本 8 个样式表已由 tools/build-css.js 合并为 1 个（层叠顺序完全不变） -->
-    <link rel="stylesheet" href="styles.css?v=20261224a">
+    <link rel="stylesheet" href="styles.css?v=20261225a">
 
     <script type="application/ld+json">
     {
@@ -298,6 +298,11 @@
                                 <div class="module-icon">🔮</div>
                                 <div class="module-name">灵魂角色</div>
                                 <div class="module-stat">40 题 · 134 位角色</div>
+                            </button>
+                            <button class="module-card" data-target="ticket">
+                                <div class="module-icon">🎫</div>
+                                <div class="module-name">旅行票根</div>
+                                <div class="module-stat">照片 + 城市 = 纪念票</div>
                             </button>
                             <a class="module-card" href="/ziwei/" target="_blank" rel="noopener">
                                 <div class="module-icon">🌌</div>
@@ -771,6 +776,68 @@
                     </div>
                     <div id="soulApp">
                         <div class="soul-loading">正在加载题库…</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ============ 旅行票根 ============ -->
+            <section class="view" data-view="ticket" style="display:none;">
+                <div class="view-content">
+                    <div class="page-head">
+                        <button class="back-btn" data-back>← 返回首页</button>
+                        <h2 class="page-title">🎫 旅行票根</h2>
+                    </div>
+
+                    <div id="ticketApp">
+                        <div class="card">
+                            <p class="ticket-step">1 · 选照片</p>
+                            <label class="ticket-drop" id="ticketDrop" for="ticketFile">
+                                <span class="ticket-drop-icon">🖼</span>
+                                <span class="ticket-drop-text"><b>点这里选一张旅行照</b><br>也可以直接把照片拖进来</span>
+                                <input type="file" id="ticketFile" accept="image/*">
+                            </label>
+                            <div class="ticket-photo-name" id="ticketPhotoName">还没有选照片</div>
+
+                            <p class="ticket-step">2 · 填信息</p>
+                            <div class="ticket-fields">
+                                <div class="ticket-field">
+                                    <label for="ticketCity">城市</label>
+                                    <input type="text" id="ticketCity" placeholder="京都 / KYOTO" maxlength="14" autocomplete="off">
+                                </div>
+                                <div class="ticket-field">
+                                    <label for="ticketDate">日期</label>
+                                    <input type="date" id="ticketDate">
+                                </div>
+                                <div class="ticket-field is-wide">
+                                    <label for="ticketSub">一句话（可不填）</label>
+                                    <input type="text" id="ticketSub" placeholder="一个人的秋天，走了 18000 步" maxlength="24" autocomplete="off">
+                                </div>
+                            </div>
+
+                            <p class="ticket-step">3 · 选样式</p>
+                            <div class="ticket-themes" id="ticketThemes">
+                                <button type="button" class="ticket-theme is-active" data-theme="retro" aria-pressed="true">🎫 车票<small>米色纸质 · 撕口存根</small></button>
+                                <button type="button" class="ticket-theme" data-theme="board" aria-pressed="false">✈️ 登机牌<small>深墨底 · 竖撕口</small></button>
+                                <button type="button" class="ticket-theme" data-theme="admit" aria-pressed="false">🎟 门票<small>深棕金框 · ADMIT ONE</small></button>
+                            </div>
+
+                            <div class="ticket-actions" style="margin-top:16px;">
+                                <button type="button" class="btn btn-primary btn-block" id="ticketMake">🎫 生成票根</button>
+                            </div>
+                        </div>
+
+                        <div class="card ticket-preview-card">
+                            <canvas id="ticketCanvas" width="1080" height="1440" aria-label="票根预览"></canvas>
+                            <div class="ticket-actions">
+                                <button type="button" class="btn btn-gold" id="ticketDownload">💾 保存图片</button>
+                            </div>
+                            <p class="ticket-tip">3:4 · 1080×1440，适合朋友圈／小红书<br>照片只在你自己的设备上处理，不会上传</p>
+                        </div>
+                    </div>
+
+                    <div class="card" style="margin-top:14px;">
+                        <div class="card-title">我的票根</div>
+                        <div class="ticket-history" id="ticketHistory"></div>
                     </div>
                 </div>
             </section>
@@ -1601,7 +1668,8 @@ PORTFOLIO</p>
 
     <script defer src="script-game.js?v=20261224a"></script>
     <script defer src="script.js?v=20261224a"></script>
-    <script defer src="workbench.js?v=20261224a"></script>
+    <script defer src="workbench.js?v=20261225a"></script>
+    <script defer src="ticket.js?v=20261225b"></script>
     <script defer src="matting.js?v=20261224a"></script>
     <script defer src="personality.js?v=20261224a"></script>
     <script defer src="portfolio.js?v=20261224a"></script>

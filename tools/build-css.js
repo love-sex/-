@@ -30,6 +30,7 @@ const FILES = [
   'login.css',
   'matting.css',
   'personality.css',
+  'ticket.css',
 ];
 
 const parts = [];

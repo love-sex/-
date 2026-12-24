@@ -346,6 +346,7 @@ const App = (() => {
     if (name === 'study') renderStudy();
     if (name === 'settings') renderSettings();
     if (name === 'soul' && typeof window.__soulView === 'function') window.__soulView();
+    if (name === 'ticket' && typeof window.__ticketView === 'function') window.__ticketView();
   };
 
   // 供独立模块（灵魂角色测试）读写自己的那段数据，保证跟着导出/导入一起走
@@ -353,6 +354,12 @@ const App = (() => {
     get: () => (data.soul = data.soul || { history: [], draft: null }),
     // 立刻落盘：答题中途关页面也不丢草稿
     set: v => { data.soul = v; (save.now || save)(); }
+  };
+
+  // 供独立模块（旅行票根）读写票面信息；照片本体存在 IndexedDB，不进这里
+  window.__ticket = {
+    get: () => (data.tickets = Array.isArray(data.tickets) ? data.tickets : []),
+    set: v => { data.tickets = Array.isArray(v) ? v : []; (save.now || save)(); }
   };
 
   /* ---------- 日历 ---------- */
