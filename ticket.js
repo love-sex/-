@@ -132,13 +132,10 @@
 
   /* ---------------- 文字 ---------------- */
   const measureCtx = document.createElement('canvas').getContext('2d');
-  function setFont(c, item) {
-    c.font = `${item.weight || 500} ${item.size || 20}px ${FAM[item.family] || FAM.sans}`;
-  }
   const linesOf = item => String(item.text == null ? '' : item.text).split('\n');
-  function textMetrics(item) {
-    setFont(measureCtx, item);
-    const gap = item.spacing || 0;
+
+  function rawWidth(item, size, gap) {
+    measureCtx.font = `${item.weight || 500} ${size}px ${FAM[item.family] || FAM.sans}`;
     let w = 0;
     linesOf(item).forEach(ln => {
       const chars = Array.from(ln);
@@ -147,7 +144,36 @@
       lw -= chars.length ? gap : 0;
       w = Math.max(w, lw);
     });
-    const lh = (item.size || 20) * 1.28;
+    return w;
+  }
+
+  // 字太宽时自动缩字号：长城市名 / 长副标题都不会顶出票面
+  function effSize(item) {
+    const size = item.size || 20;
+    if (!item.text) return size;
+    const gap = item.spacing || 0;
+    let maxW;
+    if (item.align === 'center') maxW = W - 160;
+    else if (item.align === 'right') maxW = item.x - 60;
+    else maxW = W - item.x - 60;
+    const boxH = () => size;
+    let s = size;
+    for (let i = 0; i < 14; i++) {
+      const w = rawWidth(item, s, gap);
+      if (w <= maxW || s <= Math.max(11, boxH() * .34)) break;
+      s = Math.max(11, Math.floor(s * Math.max(.86, maxW / w)));
+    }
+    return s;
+  }
+
+  function setFont(c, item) {
+    c.font = `${item.weight || 500} ${effSize(item)}px ${FAM[item.family] || FAM.sans}`;
+  }
+  function textMetrics(item) {
+    const s = effSize(item);
+    const gap = item.spacing || 0;
+    const w = rawWidth(item, s, gap);
+    const lh = s * 1.28;
     return { w, h: lh * linesOf(item).length, lh };
   }
   function textBox(item) {
@@ -328,9 +354,78 @@
         { k: 'stamp', text: '', x: 330, y: 1302, size: 24, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
         { k: 'extra', text: '', x: 72, y: 1276, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
       ]
+    },
+    cinema: {
+      name: '电影票', sub: '竖分割 · 图占三分之二',
+      palette: { paper: '#121010', ink: '#efe7da', accent: '#d7b169', sub: '#9b8f7d' },
+      bg: 'paper',
+      decor: { tear: 'v', tearX: 792, tearY: 0, barcode: { x: 812, y: 1132, w: 196, h: 74 }, stamp: null, frame: 0, holes: '', grain: true },
+      photos: [{ x: 72, y: 168, w: 696, h: 1104, mask: 'rect', r: 8, rot: 0 }],
+      items: [
+        { k: 'brand', text: 'CINEMA TICKET', x: 812, y: 150, size: 17, family: 'mono', weight: 700, spacing: 3, colorKey: 'accent' },
+        { k: 'city', text: '京\n都', x: 812, y: 214, size: 74, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'kicker', text: 'DESTINATION', x: 812, y: 520, size: 15, family: 'mono', weight: 600, spacing: 3, colorKey: 'sub' },
+        { k: 'date', text: '2026.12.24', x: 812, y: 560, size: 22, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '一个人的\n秋天', x: 812, y: 622, size: 24, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'no', text: 'NO.0001', x: 812, y: 1060, size: 15, family: 'mono', weight: 600, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台', x: 812, y: 1308, size: 14, family: 'sans', weight: 400, colorKey: 'sub' }
+      ]
+    },
+    receipt: {
+      name: '小票', sub: '收据窄条 · 等宽小字',
+      palette: { paper: '#fffdf7', ink: '#232019', accent: '#3f6b58', sub: '#8b8578' },
+      bg: 'plain',
+      decor: { tear: 'h', tearY: 1252, tearX: 0, barcode: { x: 96, y: 1288, w: 300, h: 84 }, stamp: null, frame: 2, holes: '', grain: true },
+      photos: [{ x: 96, y: 296, w: 888, h: 496, mask: 'rect', r: 4, rot: 0 }],
+      items: [
+        { k: 'brand', text: 'TRAVEL RECEIPT', x: 96, y: 104, size: 26, family: 'mono', weight: 700, spacing: 4, colorKey: 'ink' },
+        { k: 'no', text: 'NO.0001', x: 984, y: 114, size: 18, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'city', text: '京都', x: 96, y: 176, size: 54, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'kicker', text: 'CITY OF AUTUMN', x: 96, y: 242, size: 18, family: 'mono', weight: 400, spacing: 3, colorKey: 'sub' },
+        { k: 'date', text: 'DATE   2026.12.24', x: 96, y: 832, size: 22, family: 'mono', weight: 400, colorKey: 'sub' },
+        { k: 'sub', text: 'NOTE   一个人的秋天，走了 18000 步', x: 96, y: 882, size: 21, family: 'mono', weight: 400, colorKey: 'sub' },
+        { k: 'extra', text: 'ITEM .....................  QTY', x: 96, y: 958, size: 20, family: 'mono', weight: 400, colorKey: 'sub' },
+        { k: 'extra', text: '照片 .......................   1', x: 96, y: 1002, size: 20, family: 'mono', weight: 400, colorKey: 'sub' },
+        { k: 'extra', text: '回忆 ...................  无价', x: 96, y: 1046, size: 20, family: 'mono', weight: 400, colorKey: 'sub' },
+        { k: 'extra', text: 'TOTAL ................  ∞', x: 96, y: 1104, size: 24, family: 'mono', weight: 700, colorKey: 'ink' },
+        { k: 'footer', text: 'THANK YOU · 想想工作台', x: 96, y: 1174, size: 18, family: 'mono', weight: 400, colorKey: 'sub' }
+      ]
+    },
+    exhibit: {
+      name: '展览票', sub: '大字标题 · 单图留白',
+      palette: { paper: '#f4f1ea', ink: '#1c1a17', accent: '#7a4b3a', sub: '#7d766b' },
+      bg: 'paper',
+      decor: { tear: 'h', tearY: 1226, tearX: 0, barcode: null, stamp: { x: 912, y: 1300, r: 58 }, frame: 2, holes: '', grain: true },
+      photos: [{ x: 96, y: 404, w: 888, h: 556, mask: 'rect', r: 6, rot: 0 }],
+      items: [
+        { k: 'brand', text: 'EXHIBITION · 特展', x: 96, y: 108, size: 19, family: 'sans', weight: 700, spacing: 5, colorKey: 'accent' },
+        { k: 'no', text: 'NO.0001', x: 984, y: 108, size: 18, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'city', text: '京都', x: 96, y: 154, size: 112, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'kicker', text: 'THE ART OF AUTUMN · 秋日之庭', x: 96, y: 320, size: 24, family: 'serif', weight: 400, spacing: 1, colorKey: 'sub' },
+        { k: 'date', text: '2026.12.24', x: 96, y: 1004, size: 32, family: 'mono', weight: 500, colorKey: 'ink' },
+        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 96, y: 1064, size: 25, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 96, y: 1300, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
+      ]
+    },
+    postcard: {
+      name: '明信片', sub: '满版图 · 底部信息条',
+      palette: { paper: '#fbf8f2', ink: '#26221c', accent: '#9c6b4a', sub: '#847b6d' },
+      bg: 'plain',
+      decor: { tear: null, tearX: 0, tearY: 0, barcode: null, stamp: { x: 950, y: 1236, r: 50 }, frame: 0, holes: '', grain: true },
+      photos: [{ x: 0, y: 0, w: 1080, h: 1048, mask: 'rect', r: 0, rot: 0 }],
+      items: [
+        { k: 'brand', text: 'THINK · TRAVEL', x: 1008, y: 1086, size: 15, family: 'sans', weight: 700, spacing: 4, colorKey: 'accent', align: 'right' },
+        { k: 'no', text: 'NO.0001', x: 1008, y: 1120, size: 15, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'city', text: '京都', x: 72, y: 1100, size: 62, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 72, y: 1188, size: 25, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '一个人的秋天', x: 72, y: 1240, size: 23, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 1008, y: 1352, size: 14, family: 'sans', weight: 400, colorKey: 'sub', align: 'right' }
+      ]
     }
   };
-  const TPL_ORDER = ['retro', 'board', 'admit', 'perf', 'film', 'mini', 'duo', 'grid4'];
+
+  const TPL_ORDER = ['retro', 'board', 'admit', 'perf', 'cinema', 'receipt', 'exhibit', 'postcard', 'film', 'mini', 'duo', 'grid4'];
+
 
   const MASKS = [['rect', '圆角'], ['circle', '圆形'], ['arch', '拱形'], ['polaroid', '拍立得'], ['film', '胶片'], ['torn', '撕纸']];
   const TONES = [['normal', '原图'], ['warm', '暖调'], ['cool', '冷调'], ['mono', '黑白']];
@@ -347,13 +442,19 @@
     { name: '米纸', paper: '#f6efe1', ink: '#2d1f15', accent: '#a8833a', sub: '#8a7455' },
     { name: '深棕', paper: '#2b1c15', ink: '#f6ead6', accent: '#c9a35a', sub: '#b99a6a' },
     { name: '墨蓝', paper: '#16242c', ink: '#f1ece2', accent: '#c9a35a', sub: '#93a7ae' },
-    { name: '砖红', paper: '#fbf1e8', ink: '#3a1d16', accent: '#b8613f', sub: '#8a6a5a' },
+    { name: '砖红', paper: '#fbf1e8', ink: '#3a1d16', accent: '#c8613f', sub: '#8a6a5a' },
     { name: '胶片黑', paper: '#131110', ink: '#f2ece3', accent: '#d8b26a', sub: '#a2937f' },
-    { name: '冷白', paper: '#ffffff', ink: '#1b1b1b', accent: '#b08d57', sub: '#8d8d8d' }
+    { name: '冷白', paper: '#ffffff', ink: '#1b1b1b', accent: '#b08d57', sub: '#8d8d8d' },
+    { name: '莫兰迪', paper: '#e9e4dc', ink: '#46413a', accent: '#a8968a', sub: '#857d72' },
+    { name: '奶油', paper: '#fdf6e7', ink: '#3b3226', accent: '#d8a86a', sub: '#a4937a' },
+    { name: '鼠尾草', paper: '#edf1e9', ink: '#2f3a30', accent: '#7f9a7a', sub: '#8b9686' },
+    { name: '雾蓝', paper: '#e9f0f2', ink: '#233038', accent: '#6d99a8', sub: '#8a9aa1' },
+    { name: '牛皮', paper: '#d8b98d', ink: '#3a2a17', accent: '#8a5c2e', sub: '#6f5133' },
+    { name: '酒红', paper: '#4a1414', ink: '#f6e8dc', accent: '#d8a86a', sub: '#c0968a' }
   ];
-  const BGS = [['paper', '纸纹'], ['plain', '纯色'], ['grid', '网格'], ['dots', '点阵'], ['gradient', '渐变']];
-  const DECORS = [['tear', '撕口'], ['barcode', '条码'], ['stamp', '邮戳'], ['grain', '噪点'], ['frame', '边框'], ['holes', '齿孔']];
-  const STICKERS = ['✈️', '🗺️', '📍', '⭐', '❤️', '🎫', '🌅', '⛰️', '🌊', '☕', '📷', '🧳'];
+  const BGS = [['paper', '纸纹'], ['plain', '纯色'], ['grid', '网格'], ['dots', '点阵'], ['gradient', '渐变'], ['kraft', '牛皮'], ['linen', '布纹']];
+  const DECORS = [['tear', '撕口'], ['barcode', '条码'], ['stamp', '邮戳'], ['grain', '噪点'], ['frame', '边框'], ['holes', '齿孔'], ['tape', '胶带'], ['corner', '角标'], ['stitch', '缝线'], ['hole', '挂孔']];
+  const STICKERS = ['✈️', '🎫', '🎟️', '🏷️', '🗺️', '📍', '🧭', '🚂', '🚏', '⛵', '🌴', '🗻', '🌅', '🌊', '🍁', '🌸', '⛰️', '☕', '📷', '🧳', '🖋️', '📮', '⭐', '❤️'];
 
   /* ---------------- 状态 ---------------- */
   let stageEl, canvas, ctx, layer, layerCtx, inlineWrap, inlineEl;
@@ -439,6 +540,28 @@
         for (let x = 46; x < W; x += 46) { c.beginPath(); c.arc(x, y, 2.4, 0, Math.PI * 2); c.fill(); }
       }
     }
+    if (design.bg === 'kraft') {
+      const rand = mulberry32(hash(p.paper + 'kraft'));
+      c.strokeStyle = rgba(p.ink, .08);
+      c.lineWidth = 1.2;
+      for (let i = 0; i < 240; i++) {
+        const x = rand() * W, y = rand() * H, len = 30 + rand() * 140;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + len * .6, y + (rand() - .5) * 14); c.stroke();
+      }
+      for (let i = 0; i < 700; i++) {
+        const x = rand() * W, y = rand() * H;
+        c.fillStyle = rgba(p.ink, .05 + rand() * .07);
+        c.fillRect(x, y, 2 + rand() * 2, 2 + rand() * 2);
+      }
+    } else if (design.bg === 'linen') {
+      c.strokeStyle = rgba(p.ink, .055);
+      c.lineWidth = 1;
+      for (let d = -H; d < W; d += 7) {
+        c.beginPath(); c.moveTo(d, 0); c.lineTo(d + H, H); c.stroke();
+        c.beginPath(); c.moveTo(d + H, 0); c.lineTo(d, H); c.stroke();
+      }
+    }
+
     if (design.bg === 'paper') {
       // 纸纤维 + 四角压暗
       const rand = mulberry32(hash(p.paper + design.tpl));
@@ -531,27 +654,135 @@
 
   function paintStamp(c) {
     const p = design.palette, st = design.decor.stamp;
-    const stampItem = design.items.find(i => i.k === 'stamp');
+    if (!st) return;
+    const stampItem = design.items.find(i => i.k === 'stamp' && !i.hidden);
     const dateText = (design.items.find(i => i.k === 'date') || {}).text || '';
     const m = String(dateText).match(/(\d{1,2})[.\-/](\d{1,2})/);
     const short = m ? pad2(m[1]) + '.' + pad2(m[2]) : dotDate(todayStr()).slice(5);
+    const label = String((stampItem && stampItem.text) || '').replace(/\n/g, '');
+    const R = st.r;
+
     c.save();
-    c.strokeStyle = rgba(p.accent, .85);
-    c.lineWidth = 2.6;
-    c.setLineDash([7, 7]);
-    c.beginPath(); c.arc(st.x, st.y, st.r, 0, Math.PI * 2); c.stroke();
-    c.beginPath(); c.arc(st.x, st.y, st.r - 12, 0, Math.PI * 2); c.stroke();
+    c.translate(st.x, st.y);
+    c.rotate(-8 * Math.PI / 180);
+    c.strokeStyle = rgba(p.accent, .8);
+    c.fillStyle = rgba(p.accent, .92);
+
+    // 外圈实线 + 内圈虚线，更像真邮戳
+    c.lineWidth = 3;
+    c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 1.8;
+    c.setLineDash([6, 6]);
+    c.beginPath(); c.arc(0, 0, R - 9, 0, Math.PI * 2); c.stroke();
     c.setLineDash([]);
-    c.fillStyle = rgba(p.accent, .95);
+
     c.textAlign = 'center';
     c.textBaseline = 'middle';
-    if (stampItem && stampItem.text) {
-      c.font = `700 ${Math.round(st.r * .34)}px ${FAM.sans}`;
-      c.fillText(stampItem.text, st.x, st.y - 8);
+
+    if (label) {
+      // 城市名自动缩字，长名字也不会顶出圈外
+      let size = Math.round(R * .42);
+      const maxW = R * 1.32;
+      c.font = `700 ${size}px ${FAM.sans}`;
+      while (c.measureText(label).width > maxW && size > 10) {
+        size -= 1;
+        c.font = `700 ${size}px ${FAM.sans}`;
+      }
+      c.fillText(label, 0, -R * .16);
     }
-    c.font = `600 ${Math.round(st.r * .3)}px ${FAM.sans}`;
-    c.fillText(short, st.x, st.y + st.r * .42);
+    // 日期行
+    c.font = `600 ${Math.round(R * .26)}px ${FAM.mono || FAM.sans}`;
+    c.fillText(short, 0, label ? R * .42 : 0);
+
+    // 上下两条短弧线，模拟邮戳的“齿”
+    c.lineWidth = 2;
+    c.beginPath(); c.arc(0, 0, R - 9, Math.PI * 1.12, Math.PI * 1.38); c.stroke();
+    c.beginPath(); c.arc(0, 0, R - 9, Math.PI * 1.62, Math.PI * 1.88); c.stroke();
     c.restore();
+  }
+
+  /* 缝线：内缩一圈虚线 */
+  function paintStitch(c) {
+    const p = design.palette;
+    c.save();
+    c.strokeStyle = rgba(p.sub, .55);
+    c.lineWidth = 2.4;
+    c.setLineDash([11, 11]);
+    rr(c, 60, 60, W - 120, H - 120, 14);
+    c.stroke();
+    c.setLineDash([]);
+    c.restore();
+  }
+
+  /* 挂孔：顶部中央打一个真孔 */
+  function paintPunchHole(c) {
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    c.beginPath(); c.arc(W / 2, 46, 26, 0, Math.PI * 2); c.fill();
+    c.restore();
+    c.save();
+    c.strokeStyle = rgba(design.palette.ink, .18);
+    c.lineWidth = 2;
+    c.beginPath(); c.arc(W / 2, 46, 30, 0, Math.PI * 2); c.stroke();
+    c.restore();
+  }
+
+  /* 胶带：压在照片左上角的一段和纸胶带 */
+  function paintTape(c) {
+    const p = design.photos.filter(x => !x.hidden).sort((a, b) => (a.z || 0) - (b.z || 0))[0];
+    if (!p) return;
+    const acc = design.palette.accent;
+    c.save();
+    c.translate(p.x + 34, p.y + 8);
+    c.rotate(-24 * Math.PI / 180);
+    const tw = 210, th = 58;
+    c.globalAlpha = .62;
+    c.shadowColor = 'rgba(30,18,8,.18)';
+    c.shadowBlur = 10;
+    c.shadowOffsetY = 4;
+    const g = c.createLinearGradient(0, -th / 2, 0, th / 2);
+    g.addColorStop(0, rgba(acc, .62));
+    g.addColorStop(.5, rgba(acc, .40));
+    g.addColorStop(1, rgba(acc, .55));
+    c.fillStyle = g;
+    c.beginPath();
+    c.moveTo(-tw / 2, -th / 2 + 3);
+    for (let i = 0; i <= 8; i++) c.lineTo(-tw / 2 + (tw / 8) * i, -th / 2 + (noise1(i * 3.1) - .5) * 4);
+    for (let i = 0; i <= 4; i++) c.lineTo(tw / 2 + (noise1(i * 5.7) - .5) * 5, -th / 2 + (th / 4) * i);
+    for (let i = 8; i >= 0; i--) c.lineTo(-tw / 2 + (tw / 8) * i, th / 2 + (noise1(i * 2.3 + 7) - .5) * 4);
+    for (let i = 4; i >= 0; i--) c.lineTo(-tw / 2 + (noise1(i * 4.9 + 2) - .5) * 5, -th / 2 + (th / 4) * i);
+    c.closePath();
+    c.fill();
+    c.restore();
+  }
+
+  /* 角标：四角 L 型对位角 */
+  function paintCornerMarks(c) {
+    const p = design.palette;
+    c.save();
+    c.strokeStyle = rgba(p.accent, .9);
+    c.lineWidth = 3.5;
+    c.lineCap = 'square';
+    const pad = 24, len = 36;
+    const pts = [
+      [pad, pad, 1, 1], [W - pad, pad, -1, 1],
+      [pad, H - pad, 1, -1], [W - pad, H - pad, -1, -1]
+    ];
+    pts.forEach(([x, y, sx, sy]) => {
+      c.beginPath();
+      c.moveTo(x, y + sy * len);
+      c.lineTo(x, y);
+      c.lineTo(x + sx * len, y);
+      c.stroke();
+    });
+    c.restore();
+  }
+
+  /* 压在照片上面的装饰：邮戳 / 胶带 / 角标 */
+  function paintOverlay(c) {
+    if (design.decor.stamp) paintStamp(c);
+    if (design.decor.tape) paintTape(c);
+    if (design.decor.corner) paintCornerMarks(c);
   }
 
   function paintGrain(c) {
@@ -583,9 +814,10 @@
 
     if (design.decor.holes === 'edge') paintHoles(c);
     else if (design.decor.holes === 'film') paintFilmHoles(c);
+    if (design.decor.hole) paintPunchHole(c);
+    if (design.decor.stitch) paintStitch(c);
     if (design.decor.tear) paintTear(c);
     if (design.decor.barcode) paintBarcode(c);
-    if (design.decor.stamp) paintStamp(c);
     if (design.decor.grain) paintGrain(c);
 
     // 纸边：一圈很淡的描边，导出时更像实物
@@ -717,6 +949,8 @@
   /* ---------------- 画文字 ---------------- */
   function drawItem(c, item) {
     if (item.hidden || !item.text || item.id === editingId) return;
+    // 邮戳开启时，邮戳文字由 paintStamp 统一绘制，避免重复叠字
+    if (item.k === 'stamp' && design.decor.stamp) return;
     const box = textBox(item);
     c.save();
     c.globalAlpha = item.alpha == null ? 1 : item.alpha;
@@ -801,6 +1035,8 @@
       .slice().sort((a, b) => (a.z || 0) - (b.z || 0))
       .forEach(p => drawPhoto(ctx, p));
 
+    paintOverlay(ctx);
+
     design.items.forEach(it => drawItem(ctx, it));
 
     if (!design.photos.some(p => !p.hidden)) {
@@ -835,6 +1071,7 @@
     design.photos.filter(p => !p.hidden)
       .slice().sort((a, b) => (a.z || 0) - (b.z || 0))
       .forEach(p => drawPhoto(c, p));
+    paintOverlay(c);
     design.items.forEach(it => drawItem(c, it));
     c.restore();
   }
@@ -1274,7 +1511,8 @@
           : id === 'tear' ? !!design.decor.tear
             : id === 'barcode' ? !!design.decor.barcode
               : id === 'stamp' ? !!design.decor.stamp
-                : !!design.decor.grain;
+                : id === 'grain' ? !!design.decor.grain
+                  : !!design.decor[id];
       b.classList.toggle('is-on', on);
     });
     $$('#tkPalettes .tk-swatch').forEach(b => {
@@ -1481,7 +1719,7 @@
       id: uid('it_'), k: 'extra', text: text || '新的文字',
       x: 96, y: 660,
       size: song, family: (opts && opts.family) || 'sans', weight: 500,
-      spacing: 0, align: 'left', colorKey: 'ink', alpha: 1, rot: 0, hidden: false
+      spacing: 0, align: 'left', colorKey: 'ink', alpha: 1, rot: (opts && opts.rot) || 0, hidden: false
     };
     // 找一个不和照片打架的落点
     const candidates = [[96, 1290], [96, 660], [96, 1160], [560, 660], [96, 400], [520, 400]];
@@ -1517,8 +1755,11 @@
   function slotPlan(n) {
     const t = TPL[design.tpl] || TPL.retro;
     const own = t.photos || SLOT1;
-    if (n >= 1 && n <= own.length) return own.slice(0, n);
+    // 张数和模板自带位置正好对上：直接用设计好的槽位
+    if (n === own.length) return own.slice(0, n);
     const z = zoneOf(own);
+    // 单图撑满整个照片区，避免图小、下方一大片空白
+    if (n === 1) return [{ ...own[0], x: z.x, y: z.y, w: z.w, h: z.h, r: own[0].r ?? 14 }];
     const gap = 22;
     if (n === 2) {
       if (z.w / z.h > 1.15) {
@@ -1797,7 +2038,12 @@
         b.className = 'tk-swatch';
         b.dataset.i = i;
         b.title = p.name;
+        b.setAttribute('aria-label', p.name);
         b.style.background = `linear-gradient(135deg, ${p.paper} 0%, ${p.paper} 49%, ${p.accent} 51%, ${p.accent} 100%)`;
+        const ink = document.createElement('i');
+        ink.className = 'tk-swatch-ink';
+        ink.style.background = p.ink;
+        b.appendChild(ink);
         b.addEventListener('click', () => {
           snap();
           design.palette = { ...p };
@@ -1817,7 +2063,7 @@
         b.className = 'tk-chip tk-sticker';
         b.textContent = sym;
         b.addEventListener('click', () => {
-          addText(sym, 96);
+          addText(sym, 68, { rot: -6 });
           toast('贴纸已放上票面，拖到喜欢的位置');
         });
         stickerWrap.appendChild(b);
@@ -1845,6 +2091,18 @@
     } else if (id === 'holes') {
       d.holes = d.holes === 'edge' ? 'film' : d.holes === 'film' ? '' : 'edge';
       toast(d.holes === 'edge' ? '邮票齿孔' : d.holes === 'film' ? '胶片齿孔' : '去掉了齿孔');
+    } else if (id === 'tape') {
+      d.tape = !d.tape;
+      toast(d.tape ? '加了一截和纸胶带' : '去掉了胶带');
+    } else if (id === 'corner') {
+      d.corner = !d.corner;
+      toast(d.corner ? '四角加了角标' : '去掉了角标');
+    } else if (id === 'stitch') {
+      d.stitch = !d.stitch;
+      toast(d.stitch ? '加了缝线' : '去掉了缝线');
+    } else if (id === 'hole') {
+      d.hole = !d.hole;
+      toast(d.hole ? '顶部打了挂孔' : '补上了挂孔');
     }
     layerDirty = true;
     render(); syncPanel(); queueDraftSave();
