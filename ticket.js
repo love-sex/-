@@ -1,15 +1,15 @@
 /* ===========================================================
-   旅行票根 · 画布编辑器（ticket.js）
-   —— 选照片 + 填字 → 一张能自己排版的纪念票根
-
-   设计要点：
-     · 一切都在一张 1080×1440 的 Canvas 上，元素 = 照片 + 若干文字
-     · 照片可拖动 / 滚轮缩轮缩放 / 右下角拖拽改框
-     · 文字可拖动、双击就地改、字号/字色/字体可调
-     · 纸色 / 墨色 / 点缀色 / 背景纹理 / 装饰开关都可改
-     · 静态部分（纸、撕口、条码、齿孔、噪点）画在离屏图层里缓存，
-       拖动时只重绘照片和文字，移动端也不卡
-     · 照片存 IndexedDB，设计稿存工作台本地数据，纯前端、零上传
+   旅行票根 · DIY 画布编辑器 v3（ticket.js）
+   -----------------------------------------------------------
+   · 一张 1080×1440 的 Canvas 上，所有元素都能单独动：
+     照片（可多张、可旋转、多种形态）+ 文字（可旋转、多行、对齐）
+   · 选中后有「虚线框 + 右下缩放手柄 + 上方旋转手柄」，
+     手机可双指同时缩放与旋转
+   · 照片形态：圆角 / 圆形 / 拱形 / 拍立得 / 胶片 / 撕纸
+   · 8 套版式（含双图、四格），一键整理版面
+   · 纸色 / 墨色 / 点缀色 / 背景纹理 / 装饰开关 / 贴纸都能改
+   · 静态部分（纸、撕口、齿孔、条码、邮戳、噪点）画在离屏图层缓存
+   · 照片存 IndexedDB，设计稿存本机，纯前端、零上传
    =========================================================== */
 (function () {
   'use strict';
@@ -27,12 +27,8 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const pad2 = n => String(n).padStart(2, '0');
   const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; };
-  const dotDate = s => (s || '').replace(/-/g, '.');
-  const weekCN = s => {
-    const d = new Date((s || todayStr()) + 'T00:00:00');
-    return isNaN(d) ? '' : '周' + '日一二三四五六'[d.getDay()];
-  };
-  const uid = () => 'el_' + Math.random().toString(36).slice(2, 9);
+  const dotDate = s => String(s || '').replace(/-/g, '.');
+  const uid = p => (p || 'el_') + Math.random().toString(36).slice(2, 9);
 
   function toast(msg) {
     const el = document.getElementById('toast');
@@ -79,20 +75,20 @@
     tx.onerror = () => res(false);
   }));
 
-  /* ---------------- 画布基础工具 ---------------- */
-  function rr(ctx, x, y, w, h, r) {
-    const rad = Math.max(0, Math.min(r, w / 2, h / 2));
-    ctx.beginPath();
-    ctx.moveTo(x + rad, y);
-    ctx.lineTo(x + w - rad, y);
-    ctx.arcTo(x + w, y, x + w, y + rad, rad);
-    ctx.lineTo(x + w, y + h - rad);
-    ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
-    ctx.lineTo(x + rad, y + h);
-    ctx.arcTo(x, y + h, x, y + h - rad, rad);
-    ctx.lineTo(x, y + rad);
-    ctx.arcTo(x, y, x + rad, y, rad);
-    ctx.closePath();
+  /* ---------------- 小工具 ---------------- */
+  function rr(c, x, y, w, h, r) {
+    const rad = Math.max(0, Math.min(r || 0, w / 2, h / 2));
+    c.beginPath();
+    c.moveTo(x + rad, y);
+    c.lineTo(x + w - rad, y);
+    c.arcTo(x + w, y, x + w, y + rad, rad);
+    c.lineTo(x + w, y + h - rad);
+    c.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+    c.lineTo(x + rad, y + h);
+    c.arcTo(x, y + h, x, y + h - rad, rad);
+    c.lineTo(x, y + rad);
+    c.arcTo(x, y, x + rad, y, rad);
+    c.closePath();
   }
 
   function hash(str) {
@@ -108,832 +104,1598 @@
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-
-  function setFont(ctx, item) {
-    ctx.font = `${item.weight || 500} ${item.size}px ${FAM[item.family] || FAM.sans}`;
+  function rgba(hex, a) {
+    const h = String(hex || '#000').replace('#', '');
+    const n = h.length === 3 ? h.split('').map(c => c + c).join('') : h;
+    const r = parseInt(n.slice(0, 2), 16) || 0;
+    const g = parseInt(n.slice(2, 4), 16) || 0;
+    const b = parseInt(n.slice(4, 6), 16) || 0;
+    return `rgba(${r},${g},${b},${a})`;
   }
+  function toHex(c) {
+    if (!c) return '#000000';
+    if (c[0] === '#') return c.length === 4 ? '#' + c.slice(1).split('').map(x => x + x).join('') : c;
+    const m = String(c).match(/\d+/g);
+    if (!m) return '#000000';
+    return '#' + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('');
+  }
+  const noise1 = n => { const s = Math.sin(n * 12.9898) * 43758.5453; return s - Math.floor(s); };
 
+  const DBG = /[?&]dbg=1/.test(location.search);
+  const CAN_FILTER = (() => {
+    try {
+      const c = document.createElement('canvas').getContext('2d');
+      c.filter = 'grayscale(1)';
+      return c.filter === 'grayscale(1)';
+    } catch (e) { return false; }
+  })();
+
+  /* ---------------- 文字 ---------------- */
   const measureCtx = document.createElement('canvas').getContext('2d');
+  function setFont(c, item) {
+    c.font = `${item.weight || 500} ${item.size || 20}px ${FAM[item.family] || FAM.sans}`;
+  }
+  const linesOf = item => String(item.text == null ? '' : item.text).split('\n');
   function textMetrics(item) {
     setFont(measureCtx, item);
-    const chars = Array.from(item.text || '');
-    let w = 0;
-    for (const c of chars) w += measureCtx.measureText(c).width;
-    w += (item.spacing || 0) * Math.max(0, chars.length - 1);
-    return { w, h: item.size * 1.24 };
-  }
-
-  function drawSpaced(ctx, item, x, y) {
-    const chars = Array.from(item.text || '');
-    let cx = x;
     const gap = item.spacing || 0;
-    for (const c of chars) {
-      ctx.fillText(c, cx, y);
-      cx += ctx.measureText(c).width + gap;
-    }
+    let w = 0;
+    linesOf(item).forEach(ln => {
+      const chars = Array.from(ln);
+      let lw = 0;
+      chars.forEach(ch => { lw += measureCtx.measureText(ch).width + gap; });
+      lw -= chars.length ? gap : 0;
+      w = Math.max(w, lw);
+    });
+    const lh = (item.size || 20) * 1.28;
+    return { w, h: lh * linesOf(item).length, lh };
   }
-
   function textBox(item) {
     const m = textMetrics(item);
     let x = item.x;
     if (item.align === 'center') x -= m.w / 2;
     else if (item.align === 'right') x -= m.w;
-    return { x, y: item.y, w: m.w, h: m.h };
+    return { x, y: item.y, w: m.w, h: m.h, lh: m.lh };
+  }
+  function colorOf(item) {
+    if (item.colorKey === 'custom' && item.color) return item.color;
+    return design.palette[item.colorKey || 'ink'] || design.palette.ink;
   }
 
   /* ---------------- 模板库 ---------------- */
+  const SLOT1 = [{ x: 72, y: 170, w: 936, h: 640, mask: 'rect', r: 18, rot: 0 }];
+  const SLOT2 = [
+    { x: 72, y: 168, w: 936, h: 402, mask: 'rect', r: 14, rot: 0 },
+    { x: 72, y: 594, w: 936, h: 402, mask: 'rect', r: 14, rot: 0 }
+  ];
+  const SLOT3 = [
+    { x: 72, y: 168, w: 936, h: 260, mask: 'rect', r: 12, rot: 0 },
+    { x: 72, y: 452, w: 936, h: 260, mask: 'rect', r: 12, rot: 0 },
+    { x: 72, y: 736, w: 936, h: 260, mask: 'rect', r: 12, rot: 0 }
+  ];
+  const SLOT4 = [
+    { x: 72, y: 178, w: 452, h: 396, mask: 'rect', r: 12, rot: 0 },
+    { x: 556, y: 178, w: 452, h: 396, mask: 'rect', r: 12, rot: 0 },
+    { x: 72, y: 598, w: 452, h: 396, mask: 'rect', r: 12, rot: 0 },
+    { x: 556, y: 598, w: 452, h: 396, mask: 'rect', r: 12, rot: 0 }
+  ];
+
   const TPL = {
     retro: {
-      name: '车票', sub: '米色纸 · 撕口存根',
+      name: '车票', sub: '米色纸 · 横撕口',
       palette: { paper: '#f6efe1', ink: '#2d1f15', accent: '#a8833a', sub: '#8a7455' },
       bg: 'paper',
-      decor: { tear: 'h', tearY: 1180, tearX: 0, barcode: { x: 656, y: 1204, w: 324, h: 96 }, stamp: { x: 470, y: 1296, r: 74 }, frame: 0, holes: '', grain: true },
-      photo: { x: 72, y: 168, w: 936, h: 660, r: 20 },
+      decor: { tear: 'h', tearY: 1150, tearX: 0, barcode: { x: 620, y: 1226, w: 352, h: 104 }, stamp: { x: 330, y: 1302, r: 70 }, frame: 0, holes: '', grain: true },
+      photos: SLOT1,
       items: [
         { k: 'brand', text: 'THINK · TRAVEL', x: 72, y: 96, size: 20, family: 'sans', weight: 700, spacing: 6, colorKey: 'accent' },
         { k: 'no', text: 'NO.0001', x: 1008, y: 96, size: 20, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
-        { k: 'kicker', text: 'DESTINATION · 目的地', x: 72, y: 884, size: 22, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
-        { k: 'city', text: '京都', x: 72, y: 924, size: 100, family: 'serif', weight: 800, colorKey: 'ink' },
-        { k: 'date', text: '2026.12.24', x: 72, y: 1074, size: 34, family: 'mono', weight: 500, colorKey: 'sub' },
-        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 72, y: 1126, size: 27, family: 'serif', weight: 400, colorKey: 'sub' },
-        { k: 'footer', text: '想想工作台 · 旅行票根', x: 72, y: 1246, size: 19, family: 'sans', weight: 400, colorKey: 'sub' },
-        { k: 'stamp', text: '旅程', x: 470, y: 1288, size: 26, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
-        { k: 'extra', text: '', x: 700, y: 1330, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
+        { k: 'kicker', text: 'DESTINATION · 目的地', x: 72, y: 862, size: 22, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
+        { k: 'city', text: '京都', x: 72, y: 900, size: 96, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 72, y: 1052, size: 34, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 72, y: 1104, size: 26, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 72, y: 1208, size: 19, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '旅程', x: 330, y: 1302, size: 26, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: '', x: 72, y: 1332, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
       ]
     },
     board: {
       name: '登机牌', sub: '深墨底 · 竖撕口',
-      palette: { paper: '#1b2a33', ink: '#f2ece1', accent: '#c9a35a', sub: '#9db0b8' },
+      palette: { paper: '#16242c', ink: '#f1ece2', accent: '#c9a35a', sub: '#93a7ae' },
       bg: 'paper',
-      decor: { tear: 'v', tearX: 744, tearY: 838, barcode: { x: 780, y: 1146, w: 224, h: 88 }, stamp: { x: 892, y: 1300, r: 66 }, frame: 0, holes: '', grain: true },
-      photo: { x: 64, y: 148, w: 952, h: 610, r: 22 },
+      decor: { tear: 'v', tearX: 744, tearY: 0, barcode: { x: 776, y: 1146, w: 212, h: 92 }, stamp: null, frame: 0, holes: '', grain: true },
+      photos: [{ x: 64, y: 150, w: 616, h: 606, mask: 'rect', r: 20, rot: 0 }],
       items: [
         { k: 'brand', text: 'BOARDING PASS', x: 64, y: 96, size: 20, family: 'sans', weight: 700, spacing: 6, colorKey: 'accent' },
-        { k: 'no', text: 'NO.0001', x: 1016, y: 96, size: 20, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
-        { k: 'kicker', text: 'FROM · 出发地', x: 64, y: 878, size: 18, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
-        { k: 'city', text: '京都', x: 64, y: 916, size: 90, family: 'serif', weight: 800, colorKey: 'ink' },
-        { k: 'date', text: '2026.12.24', x: 64, y: 1046, size: 38, family: 'mono', weight: 500, colorKey: 'ink' },
-        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 64, y: 1110, size: 26, family: 'serif', weight: 400, colorKey: 'sub' },
-        { k: 'footer', text: 'THINK WORKBENCH · 旅行存根', x: 64, y: 1252, size: 18, family: 'sans', weight: 400, spacing: 2, colorKey: 'sub' },
-        { k: 'extra', text: '12A', x: 780, y: 936, size: 52, family: 'mono', weight: 700, colorKey: 'ink' },
-        { k: 'stamp', text: '已登机', x: 892, y: 1292, size: 24, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' }
+        { k: 'no', text: 'NO.0001', x: 1008, y: 96, size: 20, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'kicker', text: 'FROM · 出发地', x: 64, y: 812, size: 18, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
+        { k: 'city', text: '京都', x: 64, y: 846, size: 88, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 64, y: 980, size: 30, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '京都 · 大阪 · 奈良', x: 64, y: 1032, size: 24, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 64, y: 1330, size: 18, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '', x: 330, y: 1302, size: 24, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: 'SEAT 12A', x: 776, y: 1290, size: 17, family: 'mono', weight: 500, colorKey: 'sub' }
       ]
     },
     admit: {
       name: '门票', sub: '深棕金框 · ADMIT ONE',
-      palette: { paper: '#3a2a1c', ink: '#f4e7cf', accent: '#c9a35a', sub: '#c0a37c' },
+      palette: { paper: '#2b1c15', ink: '#f6ead6', accent: '#c9a35a', sub: '#b99a6a' },
       bg: 'paper',
-      decor: { tear: 'h', tearY: 1168, tearX: 0, barcode: { x: 686, y: 1196, w: 306, h: 92 }, stamp: { x: 516, y: 1292, r: 70 }, frame: 2, holes: '', grain: true },
-      photo: { x: 88, y: 156, w: 904, h: 686, r: 6 },
+      decor: { tear: 'h', tearY: 1150, tearX: 0, barcode: { x: 620, y: 1226, w: 352, h: 104 }, stamp: { x: 330, y: 1302, r: 70 }, frame: 2, holes: '', grain: true },
+      photos: [{ x: 96, y: 196, w: 888, h: 604, mask: 'rect', r: 14, rot: 0 }],
       items: [
-        { k: 'brand', text: 'THINK · TRAVEL', x: 88, y: 100, size: 19, family: 'sans', weight: 700, spacing: 5, colorKey: 'accent' },
-        { k: 'no', text: 'ADMIT ONE', x: 992, y: 100, size: 19, family: 'sans', weight: 600, spacing: 5, colorKey: 'accent', align: 'right' },
-        { k: 'kicker', text: 'CITY · 城市', x: 88, y: 898, size: 19, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
-        { k: 'city', text: '京都', x: 88, y: 936, size: 94, family: 'serif', weight: 800, colorKey: 'ink' },
-        { k: 'date', text: '2026.12.24', x: 88, y: 1060, size: 32, family: 'mono', weight: 500, colorKey: 'sub' },
-        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 88, y: 1112, size: 26, family: 'serif', weight: 400, colorKey: 'sub' },
-        { k: 'footer', text: '想想工作台 · 旅行票根', x: 88, y: 1236, size: 19, family: 'sans', weight: 400, colorKey: 'sub' },
-        { k: 'stamp', text: '纪念', x: 516, y: 1284, size: 24, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
-        { k: 'extra', text: '', x: 686, y: 1330, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
+        { k: 'brand', text: 'ADMIT ONE · TICKET', x: 96, y: 104, size: 20, family: 'sans', weight: 700, spacing: 6, colorKey: 'accent' },
+        { k: 'no', text: 'NO.0001', x: 984, y: 104, size: 20, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'kicker', text: 'DESTINATION · 目的地', x: 96, y: 852, size: 22, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
+        { k: 'city', text: '京都', x: 96, y: 890, size: 92, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 96, y: 1030, size: 32, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 96, y: 1082, size: 25, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 96, y: 1208, size: 19, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '旅程', x: 330, y: 1302, size: 26, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: '', x: 96, y: 1332, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
       ]
     },
-    stub: {
-      name: '齿孔票', sub: '竖版爆款 · 上下撕口',
-      palette: { paper: '#f3ead9', ink: '#2b2b2b', accent: '#7a5c3e', sub: '#8b7a63' },
+    perf: {
+      name: '齿孔票', sub: '竖版爆款 · 上下齿孔',
+      palette: { paper: '#fbf7ef', ink: '#2a2118', accent: '#b8613f', sub: '#8d7c63' },
       bg: 'paper',
-      decor: { tear: 'h', tearY: 1240, tearX: 0, barcode: { x: 700, y: 1268, w: 300, h: 78 }, stamp: null, frame: 0, holes: 'edge', grain: true },
-      photo: { x: 90, y: 152, w: 900, h: 760, r: 0 },
+      decor: { tear: 'h', tearY: 1150, tearX: 0, barcode: { x: 620, y: 1226, w: 352, h: 104 }, stamp: { x: 330, y: 1302, r: 70 }, frame: 0, holes: 'edge', grain: true },
+      photos: [{ x: 104, y: 196, w: 872, h: 624, mask: 'rect', r: 6, rot: 0 }],
       items: [
-        { k: 'brand', text: 'THINK · TRAVEL', x: 90, y: 106, size: 18, family: 'sans', weight: 700, spacing: 5, colorKey: 'accent' },
-        { k: 'no', text: 'NO.0001', x: 990, y: 106, size: 18, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
-        { k: 'kicker', text: 'MEMORY OF', x: 90, y: 958, size: 20, family: 'sans', weight: 600, spacing: 4, colorKey: 'accent' },
-        { k: 'city', text: '京都', x: 90, y: 996, size: 92, family: 'serif', weight: 800, colorKey: 'ink' },
-        { k: 'date', text: '2026.12.24 周四', x: 90, y: 1122, size: 30, family: 'mono', weight: 500, colorKey: 'sub' },
-        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 90, y: 1176, size: 25, family: 'serif', weight: 400, colorKey: 'sub' },
-        { k: 'footer', text: 'TO ADMIT ONE · 想想工作台', x: 90, y: 1298, size: 19, family: 'sans', weight: 600, spacing: 1, colorKey: 'sub' },
-        { k: 'stamp', text: '', x: 900, y: 1300, size: 20, family: 'sans', weight: 400, colorKey: 'sub' },
-        { k: 'extra', text: 'TICKET', x: 700, y: 1390, size: 34, family: 'serif', weight: 800, spacing: 6, colorKey: 'accent' }
+        { k: 'brand', text: 'ADMIT ONE', x: 104, y: 104, size: 20, family: 'sans', weight: 700, spacing: 8, colorKey: 'accent' },
+        { k: 'no', text: 'NO.0001', x: 976, y: 104, size: 20, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'kicker', text: 'TO ADMIT ONE · 旅行纪念', x: 104, y: 868, size: 21, family: 'sans', weight: 600, spacing: 2, colorKey: 'accent' },
+        { k: 'city', text: '京都', x: 104, y: 902, size: 92, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 104, y: 1040, size: 32, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 104, y: 1090, size: 25, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 104, y: 1208, size: 19, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '旅程', x: 330, y: 1302, size: 26, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: '', x: 104, y: 1332, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
       ]
     },
     film: {
-      name: '胶片', sub: '黑底 · 齿孔胶片',
-      palette: { paper: '#100e0c', ink: '#f5f1e8', accent: '#c9a35a', sub: '#9a938a' },
+      name: '胶片', sub: '黑底 · 三张横构图',
+      palette: { paper: '#131110', ink: '#f2ece3', accent: '#d8b26a', sub: '#a2937f' },
       bg: 'paper',
-      decor: { tear: null, tearY: 0, tearX: 0, barcode: null, stamp: null, frame: 0, holes: 'film', grain: true },
-      photo: { x: 84, y: 232, w: 912, h: 700, r: 4 },
+      decor: { tear: null, tearY: 0, tearX: 0, barcode: { x: 620, y: 1206, w: 352, h: 96 }, stamp: null, frame: 0, holes: 'film', grain: true },
+      photos: [
+        { x: 96, y: 190, w: 888, h: 232, mask: 'rect', r: 4, rot: 0 },
+        { x: 96, y: 446, w: 888, h: 232, mask: 'rect', r: 4, rot: 0 },
+        { x: 96, y: 702, w: 888, h: 232, mask: 'rect', r: 4, rot: 0 }
+      ],
       items: [
-        { k: 'brand', text: '35MM · TRAVEL', x: 84, y: 120, size: 18, family: 'sans', weight: 700, spacing: 6, colorKey: 'accent' },
-        { k: 'no', text: 'NO.0001', x: 996, y: 120, size: 18, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
-        { k: 'kicker', text: 'ONE FRAME, ONE MEMORY', x: 84, y: 992, size: 18, family: 'sans', weight: 600, spacing: 4, colorKey: 'accent' },
-        { k: 'city', text: '京都', x: 84, y: 1028, size: 86, family: 'serif', weight: 800, colorKey: 'ink' },
-        { k: 'date', text: '2026.12.24 周四', x: 84, y: 1150, size: 30, family: 'mono', weight: 500, colorKey: 'sub' },
-        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 84, y: 1200, size: 25, family: 'serif', weight: 400, colorKey: 'sub' },
-        { k: 'footer', text: '想想工作台 · 旅行票根', x: 84, y: 1252, size: 17, family: 'sans', weight: 400, colorKey: 'sub' },
-        { k: 'stamp', text: '', x: 900, y: 1250, size: 18, family: 'sans', weight: 400, colorKey: 'sub' },
-        { k: 'extra', text: '', x: 84, y: 1330, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
+        { k: 'brand', text: 'FILM · ROLL 01', x: 96, y: 104, size: 19, family: 'sans', weight: 700, spacing: 7, colorKey: 'accent' },
+        { k: 'no', text: 'NO.0001', x: 984, y: 104, size: 19, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'kicker', text: 'DESTINATION · 目的地', x: 96, y: 986, size: 20, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
+        { k: 'city', text: '京都', x: 96, y: 1020, size: 80, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 96, y: 1132, size: 30, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '三个胶卷里的秋天', x: 96, y: 1176, size: 24, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 96, y: 1330, size: 18, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '', x: 330, y: 1302, size: 26, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: '', x: 96, y: 1280, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
       ]
     },
-    minimal: {
+    mini: {
       name: '极简', sub: '纯白 · 大留白',
-      palette: { paper: '#ffffff', ink: '#1e1c1a', accent: '#9a8f80', sub: '#7a7a7a' },
-      bg: 'solid',
+      palette: { paper: '#ffffff', ink: '#1b1b1b', accent: '#b08d57', sub: '#8d8d8d' },
+      bg: 'plain',
       decor: { tear: null, tearY: 0, tearX: 0, barcode: null, stamp: null, frame: 1, holes: '', grain: false },
-      photo: { x: 96, y: 246, w: 888, h: 752, r: 0 },
+      photos: [{ x: 110, y: 230, w: 860, h: 616, mask: 'rect', r: 2, rot: 0 }],
       items: [
-        { k: 'brand', text: 'TRAVEL NOTE', x: 96, y: 120, size: 17, family: 'sans', weight: 700, spacing: 6, colorKey: 'accent' },
-        { k: 'no', text: 'NO.0001', x: 984, y: 120, size: 17, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
-        { k: 'kicker', text: 'PLACE', x: 96, y: 1050, size: 16, family: 'sans', weight: 600, spacing: 4, colorKey: 'accent' },
-        { k: 'city', text: '京都', x: 96, y: 1082, size: 92, family: 'serif', weight: 800, colorKey: 'ink' },
-        { k: 'date', text: '2026.12.24', x: 96, y: 1206, size: 28, family: 'mono', weight: 500, colorKey: 'sub' },
-        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 96, y: 1252, size: 25, family: 'serif', weight: 400, colorKey: 'sub' },
-        { k: 'footer', text: '想想工作台 · 旅行票根', x: 96, y: 1350, size: 17, family: 'sans', weight: 400, colorKey: 'sub' },
-        { k: 'stamp', text: '', x: 900, y: 1350, size: 18, family: 'sans', weight: 400, colorKey: 'sub' },
-        { k: 'extra', text: '', x: 96, y: 1392, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
+        { k: 'brand', text: 'TRAVEL NOTE', x: 110, y: 116, size: 18, family: 'sans', weight: 700, spacing: 8, colorKey: 'accent' },
+        { k: 'no', text: 'NO.0001', x: 970, y: 116, size: 18, family: 'mono', weight: 500, colorKey: 'sub', align: 'right' },
+        { k: 'kicker', text: '目的地', x: 110, y: 900, size: 18, family: 'sans', weight: 500, spacing: 3, colorKey: 'sub' },
+        { k: 'city', text: '京都', x: 110, y: 936, size: 82, family: 'serif', weight: 700, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 110, y: 1058, size: 26, family: 'mono', weight: 400, colorKey: 'sub' },
+        { k: 'sub', text: '一个人的秋天，走了 18000 步', x: 110, y: 1106, size: 24, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 110, y: 1338, size: 17, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '', x: 330, y: 1302, size: 26, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: '', x: 110, y: 1160, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
+      ]
+    },
+    duo: {
+      name: '双图', sub: '上下两张 · 细线分隔',
+      palette: { paper: '#f7f1e6', ink: '#2a2118', accent: '#a8833a', sub: '#8a7455' },
+      bg: 'paper',
+      decor: { tear: null, tearY: 0, tearX: 0, barcode: null, stamp: { x: 900, y: 1290, r: 62 }, frame: 0, holes: '', grain: true },
+      photos: SLOT2,
+      items: [
+        { k: 'brand', text: 'THINK · TRAVEL', x: 72, y: 96, size: 20, family: 'sans', weight: 700, spacing: 6, colorKey: 'accent' },
+        { k: 'no', text: 'NO.0001', x: 1008, y: 96, size: 20, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'kicker', text: 'DESTINATION · 目的地', x: 72, y: 1024, size: 21, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
+        { k: 'city', text: '京都', x: 72, y: 1056, size: 78, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 72, y: 1168, size: 30, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '两个人的秋天', x: 72, y: 1216, size: 24, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 72, y: 1340, size: 18, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '旅程', x: 900, y: 1290, size: 24, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: '', x: 72, y: 1276, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
+      ]
+    },
+    grid4: {
+      name: '四格', sub: '2×2 拼贴 · 适合多图',
+      palette: { paper: '#f7f1e6', ink: '#2a2118', accent: '#8a6a3f', sub: '#8a7455' },
+      bg: 'paper',
+      decor: { tear: null, tearY: 0, tearX: 0, barcode: null, stamp: null, frame: 0, holes: '', grain: true },
+      photos: SLOT4,
+      items: [
+        { k: 'brand', text: 'THINK · TRAVEL', x: 72, y: 96, size: 20, family: 'sans', weight: 700, spacing: 6, colorKey: 'accent' },
+        { k: 'no', text: 'NO.0001', x: 1008, y: 96, size: 20, family: 'mono', weight: 600, colorKey: 'sub', align: 'right' },
+        { k: 'kicker', text: 'DESTINATION · 目的地', x: 72, y: 1024, size: 21, family: 'sans', weight: 600, spacing: 3, colorKey: 'accent' },
+        { k: 'city', text: '京都', x: 72, y: 1056, size: 78, family: 'serif', weight: 800, colorKey: 'ink' },
+        { k: 'date', text: '2026.12.24', x: 72, y: 1168, size: 30, family: 'mono', weight: 500, colorKey: 'sub' },
+        { k: 'sub', text: '四张照片的秋天', x: 72, y: 1216, size: 24, family: 'serif', weight: 400, colorKey: 'sub' },
+        { k: 'footer', text: '想想工作台 · 旅行票根', x: 72, y: 1340, size: 18, family: 'sans', weight: 400, colorKey: 'sub' },
+        { k: 'stamp', text: '', x: 330, y: 1302, size: 24, family: 'sans', weight: 700, colorKey: 'accent', align: 'center' },
+        { k: 'extra', text: '', x: 72, y: 1276, size: 18, family: 'sans', weight: 400, colorKey: 'sub' }
       ]
     }
+  };
+  const TPL_ORDER = ['retro', 'board', 'admit', 'perf', 'film', 'mini', 'duo', 'grid4'];
+
+  const MASKS = [['rect', '圆角'], ['circle', '圆形'], ['arch', '拱形'], ['polaroid', '拍立得'], ['film', '胶片'], ['torn', '撕纸']];
+  const TONES = [['normal', '原图'], ['warm', '暖调'], ['cool', '冷调'], ['mono', '黑白']];
+  const INSETS = {
+    rect: { l: 0, t: 0, r: 0, b: 0 },
+    circle: { l: 0, t: 0, r: 0, b: 0 },
+    arch: { l: 0, t: 0, r: 0, b: 0 },
+    torn: { l: 0, t: 0, r: 0, b: 0 },
+    polaroid: { l: 22, t: 22, r: 22, b: 82 },
+    film: { l: 14, t: 46, r: 14, b: 46 }
   };
 
   const PALETTES = [
-    { name: '米色纸', palette: { paper: '#f6efe1', ink: '#2d1f15', accent: '#a8833a', sub: '#8a7455' } },
-    { name: '墨黑金', palette: { paper: '#14110f', ink: '#f4efe6', accent: '#c9a35a', sub: '#9a938a' } },
-    { name: '奶油粉', palette: { paper: '#f7ece8', ink: '#4a2f2b', accent: '#c98a76', sub: '#9b7a72' } },
-    { name: '雾绿', palette: { paper: '#e8eee6', ink: '#23302a', accent: '#6f8f72', sub: '#6b7b70' } },
-    { name: '藏蓝', palette: { paper: '#1d2a3a', ink: '#f3f1ea', accent: '#c8a96b', sub: '#9aa8b8' } },
-    { name: '纯白', palette: { paper: '#ffffff', ink: '#1e1c1a', accent: '#8a8a8a', sub: '#7a7a7a' } }
+    { name: '米纸', paper: '#f6efe1', ink: '#2d1f15', accent: '#a8833a', sub: '#8a7455' },
+    { name: '深棕', paper: '#2b1c15', ink: '#f6ead6', accent: '#c9a35a', sub: '#b99a6a' },
+    { name: '墨蓝', paper: '#16242c', ink: '#f1ece2', accent: '#c9a35a', sub: '#93a7ae' },
+    { name: '砖红', paper: '#fbf1e8', ink: '#3a1d16', accent: '#b8613f', sub: '#8a6a5a' },
+    { name: '胶片黑', paper: '#131110', ink: '#f2ece3', accent: '#d8b26a', sub: '#a2937f' },
+    { name: '冷白', paper: '#ffffff', ink: '#1b1b1b', accent: '#b08d57', sub: '#8d8d8d' }
   ];
-
-  const BG_LIST = [
-    { id: 'paper', label: '纸纹' },
-    { id: 'solid', label: '纯色' },
-    { id: 'grid', label: '网格' },
-    { id: 'dots', label: '点阵' },
-    { id: 'grad', label: '渐变' }
-  ];
-
-  const DECOR_LIST = [
-    { id: 'tear', label: '撕口' },
-    { id: 'barcode', label: '条码' },
-    { id: 'stamp', label: '邮戳' },
-    { id: 'grain', label: '噪点' },
-    { id: 'frame', label: '边框' },
-    { id: 'holes', label: '齿孔' }
-  ];
-
-  const LABEL = {
-    brand: '顶部标签', no: '编号 / 角标', kicker: '小标题', city: '城市 · 主标题',
-    date: '日期', sub: '一句话', footer: '底部署名', stamp: '邮戳文字', extra: '附加文字'
-  };
+  const BGS = [['paper', '纸纹'], ['plain', '纯色'], ['grid', '网格'], ['dots', '点阵'], ['gradient', '渐变']];
+  const DECORS = [['tear', '撕口'], ['barcode', '条码'], ['stamp', '邮戳'], ['grain', '噪点'], ['frame', '边框'], ['holes', '齿孔']];
+  const STICKERS = ['✈️', '🗺️', '📍', '⭐', '❤️', '🎫', '🌅', '⛰️', '🌊', '☕', '📷', '🧳'];
 
   /* ---------------- 状态 ---------------- */
+  let stageEl, canvas, ctx, layer, layerCtx, inlineWrap, inlineEl;
   let design = null;
-  let img = null;              // ImageBitmap / Image / HTMLCanvasElement
-  let photoBlob = null;
-  let sel = null;              // 'photo' | item.id | null
-  let editingId = null;
-  let inlineEl = null, canvas = null, ctx = null, stageEl = null;
-  let layer = null, layerCtx = null, layerDirty = true;
-  let drag = null;
-  let saveTimer = null;
+  let selection = null;        // {kind:'photo'|'text', id}
+  let editingId = null;        // 正在就地编辑的文字
+  let editingRecordId = null;  // 正在编辑的历史票根
+  let layerDirty = true;
+  let drag = null, gesture = null;
+  const pointers = new Map();
+  const IMG = new Map();       // photoId -> HTMLImageElement / ImageBitmap
+  const BLOBS = new Map();     // photoId -> Blob
+  let undoStack = [];
+  let draftTimer = null;
 
-  const userKey = () => 'think-ticket-draft-' + ((typeof window.__wbUser === 'string' && window.__wbUser) || 'guest');
+  function userKey() {
+    let u = window.__wbUser;
+    if (!u) {
+      try {
+        const k = Object.keys(localStorage).find(x => x.indexOf('think-workbench-') === 0);
+        if (k) u = k.slice('think-workbench-'.length);
+      } catch (e) { /* 忽略 */ }
+    }
+    return 'think-ticket-draft-' + (u || 'guest');
+  }
 
-  function buildDesign(tplId) {
-    const t = TPL[tplId];
+  function buildDesign(key) {
+    const t = TPL[key] || TPL.retro;
     return {
-      v: 2,
-      tpl: tplId,
+      v: 3,
+      tpl: key in TPL ? key : 'retro',
       palette: { ...t.palette },
       bg: t.bg,
-      decor: {
-        tear: !!t.decor.tear, tearY: t.decor.tearY, tearX: t.decor.tearX,
-        barcode: !!t.decor.barcode, stamp: !!t.decor.stamp,
-        frame: t.decor.frame || 0, holes: t.decor.holes || '', grain: !!t.decor.grain
-      },
-      photo: { ...t.photo, zoom: 1, ox: 0, oy: 0, hidden: false },
-      items: t.items.map(it => ({ id: uid(), ...it, alpha: 1, rot: 0 }))
+      decor: JSON.parse(JSON.stringify(t.decor)),
+      photos: t.photos.map(s => ({
+        id: uid('ph_'), x: s.x, y: s.y, w: s.w, h: s.h, r: s.r ?? 14, rot: s.rot || 0,
+        mask: s.mask || 'rect', zoom: 1, ox: 0, oy: 0, alpha: 1, tone: 'normal', shadow: true, z: 0, hidden: false
+      })),
+      items: t.items.map(i => ({ ...i, id: uid('it_'), alpha: 1, rot: 0, hidden: false, spacing: i.spacing || 0 }))
     };
   }
 
-  function itemByKey(k) { return design.items.find(i => i.k === k); }
-  function getItem(id) { return design.items.find(i => i.id === id); }
-
-  function colorOf(item) {
-    if (item.colorKey === 'custom' && item.color) return item.color;
-    return design.palette[item.colorKey] || design.palette.ink;
+  /* 兼容 v1 / v2 老记录 */
+  function migrate(old) {
+    if (!old) return buildDesign('retro');
+    if (old.v === 3 && Array.isArray(old.photos) && Array.isArray(old.items)) return old;
+    const base = buildDesign(TPL[old.tpl] ? old.tpl : 'retro');
+    if (Array.isArray(old.items)) {
+      base.items = old.items.map(i => ({ ...i, id: i.id || uid('it_'), alpha: i.alpha ?? 1, rot: i.rot || 0, hidden: !!i.hidden }));
+    }
+    if (old.photo) {
+      const p = old.photo;
+      base.photos = [{
+        id: p.id || uid('ph_'), x: p.x, y: p.y, w: p.w, h: p.h, r: p.r ?? 16, rot: 0,
+        mask: 'rect', zoom: p.zoom || 1, ox: p.ox || 0, oy: p.oy || 0, alpha: 1, tone: 'normal', shadow: true, z: 0, hidden: !!p.hidden
+      }];
+    }
+    if (old.palette) base.palette = { ...base.palette, ...old.palette };
+    if (old.bg) base.bg = old.bg;
+    if (old.decor) base.decor = { ...base.decor, ...old.decor };
+    return base;
   }
 
-  function templateDecor() { return TPL[design.tpl].decor; }
+  /* ---------------- 图层：静态底 ---------------- */
+  function paintBg(c) {
+    const p = design.palette;
+    c.save();
+    if (design.bg === 'gradient') {
+      const g = c.createLinearGradient(0, 0, W * .35, H);
+      g.addColorStop(0, rgba(p.accent, .16));
+      g.addColorStop(.55, rgba(p.paper, 0));
+      g.addColorStop(1, rgba(p.ink, .10));
+      c.fillStyle = g;
+      c.fillRect(0, 0, W, H);
+    } else if (design.bg === 'grid') {
+      c.strokeStyle = rgba(p.ink, .09);
+      c.lineWidth = 1.6;
+      for (let x = 60; x < W; x += 54) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
+      for (let y = 60; y < H; y += 54) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    } else if (design.bg === 'dots') {
+      c.fillStyle = rgba(p.ink, .11);
+      for (let y = 46; y < H; y += 46) {
+        for (let x = 46; x < W; x += 46) { c.beginPath(); c.arc(x, y, 2.4, 0, Math.PI * 2); c.fill(); }
+      }
+    }
+    if (design.bg === 'paper') {
+      // 纸纤维 + 四角压暗
+      const rand = mulberry32(hash(p.paper + design.tpl));
+      c.strokeStyle = rgba(p.ink, .045);
+      c.lineWidth = 1;
+      for (let i = 0; i < 90; i++) {
+        const x = rand() * W, y = rand() * H, len = 20 + rand() * 90;
+        c.beginPath(); c.moveTo(x, y); c.lineTo(x + len, y + (rand() - .5) * 8); c.stroke();
+      }
+      const vg = c.createRadialGradient(W / 2, H / 2, H * .25, W / 2, H / 2, H * .78);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, rgba(p.ink, .07));
+      c.fillStyle = vg;
+      c.fillRect(0, 0, W, H);
+    }
+    c.restore();
+  }
 
-  /* ---------------- 绘制：底图（缓存层） ---------------- */
+  function paintHoles(c) {
+    const r = 15, gap = 34;
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    for (let x = gap; x < W; x += gap) {
+      c.beginPath(); c.arc(x, 0, r, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(x, H, r, 0, Math.PI * 2); c.fill();
+    }
+    for (let y = gap; y < H; y += gap) {
+      c.beginPath(); c.arc(0, y, r, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(W, y, r, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  function paintFilmHoles(c) {
+    const p = design.palette;
+    c.save();
+    c.globalCompositeOperation = 'destination-out';
+    for (let x = 26; x < W - 20; x += 52) {
+      rr(c, x, 8, 30, 22, 5); c.fill();
+      rr(c, x, H - 30, 30, 22, 5); c.fill();
+    }
+    c.restore();
+    c.save();
+    c.strokeStyle = rgba(p.ink, .18);
+    c.lineWidth = 2;
+    c.beginPath(); c.moveTo(0, 34); c.lineTo(W, 34); c.stroke();
+    c.beginPath(); c.moveTo(0, H - 34); c.lineTo(W, H - 34); c.stroke();
+    c.restore();
+  }
+
+  function paintTear(c) {
+    const p = design.palette, d = design.decor;
+    c.save();
+    c.strokeStyle = rgba(p.ink, .34);
+    c.lineWidth = 2.4;
+    c.setLineDash([14, 12]);
+    if (d.tear === 'h') {
+      const y = d.tearY || 1150;
+      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+      c.setLineDash([]);
+      c.globalCompositeOperation = 'destination-out';
+      c.beginPath(); c.arc(0, y, 26, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(W, y, 26, 0, Math.PI * 2); c.fill();
+    } else if (d.tear === 'v') {
+      const x = d.tearX || 744;
+      c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+      c.setLineDash([]);
+      c.globalCompositeOperation = 'destination-out';
+      c.beginPath(); c.arc(x, 0, 26, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(x, H, 26, 0, Math.PI * 2); c.fill();
+    }
+    c.restore();
+  }
+
+  function paintBarcode(c) {
+    const p = design.palette, b = design.decor.barcode;
+    const seed = (design.items.find(i => i.k === 'no') || {}).text || 'NO.0001';
+    const rand = mulberry32(hash(design.tpl + seed));
+    c.save();
+    c.fillStyle = rgba(p.ink, .88);
+    let x = b.x;
+    const end = b.x + b.w;
+    while (x < end - 2) {
+      const w = 2 + Math.floor(rand() * 7);
+      if (rand() > .32) c.fillRect(x, b.y, w, b.h);
+      x += w + 2 + Math.floor(rand() * 5);
+    }
+    c.restore();
+  }
+
+  function paintStamp(c) {
+    const p = design.palette, st = design.decor.stamp;
+    const stampItem = design.items.find(i => i.k === 'stamp');
+    const dateText = (design.items.find(i => i.k === 'date') || {}).text || '';
+    const m = String(dateText).match(/(\d{1,2})[.\-/](\d{1,2})/);
+    const short = m ? pad2(m[1]) + '.' + pad2(m[2]) : dotDate(todayStr()).slice(5);
+    c.save();
+    c.strokeStyle = rgba(p.accent, .85);
+    c.lineWidth = 2.6;
+    c.setLineDash([7, 7]);
+    c.beginPath(); c.arc(st.x, st.y, st.r, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.arc(st.x, st.y, st.r - 12, 0, Math.PI * 2); c.stroke();
+    c.setLineDash([]);
+    c.fillStyle = rgba(p.accent, .95);
+    c.textAlign = 'center';
+    c.textBaseline = 'middle';
+    if (stampItem && stampItem.text) {
+      c.font = `700 ${Math.round(st.r * .34)}px ${FAM.sans}`;
+      c.fillText(stampItem.text, st.x, st.y - 8);
+    }
+    c.font = `600 ${Math.round(st.r * .3)}px ${FAM.sans}`;
+    c.fillText(short, st.x, st.y + st.r * .42);
+    c.restore();
+  }
+
+  function paintGrain(c) {
+    const p = design.palette;
+    const rand = mulberry32(hash(design.tpl + 'grain'));
+    c.save();
+    for (let i = 0; i < 2600; i++) {
+      const x = rand() * W, y = rand() * H;
+      c.fillStyle = rgba(p.ink, .035 + rand() * .05);
+      c.fillRect(x, y, 1.6, 1.6);
+    }
+    c.restore();
+  }
+
   function paintBase() {
     const c = layerCtx;
-    const p = design.palette;
-    const deco = templateDecor();
     c.setTransform(1, 0, 0, 1, 0, 0);
+    c.globalCompositeOperation = 'source-over';
     c.clearRect(0, 0, W, H);
+    const p = design.palette;
 
-    // 背景
-    if (design.bg === 'grad') {
-      const g = c.createLinearGradient(0, 0, W, H);
-      g.addColorStop(0, p.paper);
-      g.addColorStop(1, mix(p.paper, p.accent, 0.35));
-      c.fillStyle = g;
-    } else {
-      c.fillStyle = p.paper;
-    }
+    c.fillStyle = p.paper;
     c.fillRect(0, 0, W, H);
+    paintBg(c);
 
-    if (design.bg === 'grid') {
-      c.save();
-      c.strokeStyle = rgba(p.ink, 0.07);
-      c.lineWidth = 1;
-      for (let x = 0; x <= W; x += 60) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-      for (let y = 0; y <= H; y += 60) { c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
-      c.restore();
-    }
-    if (design.bg === 'dots') {
-      c.save();
-      c.fillStyle = rgba(p.ink, 0.10);
-      for (let y = 30; y < H; y += 56) {
-        for (let x = 30; x < W; x += 56) {
-          c.beginPath(); c.arc(x, y, 2.2, 0, Math.PI * 2); c.fill();
-        }
-      }
-      c.restore();
-    }
+    const fr = design.decor.frame || 0;
+    if (fr >= 1) { c.strokeStyle = rgba(p.accent, .55); c.lineWidth = 3; c.strokeRect(40, 40, W - 80, H - 80); }
+    if (fr >= 2) { c.strokeStyle = rgba(p.accent, .75); c.lineWidth = 5; c.strokeRect(54, 54, W - 108, H - 108); }
 
-    // 噪点
-    if (design.decor.grain) {
-      const rand = mulberry32(hash(design.tpl + p.paper));
-      c.save();
-      c.globalAlpha = p.paper === '#ffffff' ? 0.035 : 0.06;
-      c.fillStyle = p.ink;
-      for (let i = 0; i < 2400; i++) {
-        c.fillRect(rand() * W, rand() * H, 1 + rand(), 1 + rand());
-      }
-      c.restore();
-    }
+    if (design.decor.holes === 'edge') paintHoles(c);
+    else if (design.decor.holes === 'film') paintFilmHoles(c);
+    if (design.decor.tear) paintTear(c);
+    if (design.decor.barcode) paintBarcode(c);
+    if (design.decor.stamp) paintStamp(c);
+    if (design.decor.grain) paintGrain(c);
 
-    // 边框
-    if (deco.frame === 1) {
-      c.strokeStyle = rgba(p.ink, 0.28);
-      c.lineWidth = 2;
-      c.strokeRect(52, 52, W - 104, H - 104);
-    } else if (deco.frame === 2 || design.decor.frame) {
-      c.strokeStyle = rgba(p.accent, 0.65);
-      c.lineWidth = 3;
-      c.strokeRect(34, 34, W - 68, H - 68);
-      c.strokeStyle = rgba(p.accent, 0.30);
-      c.lineWidth = 1.5;
-      c.strokeRect(52, 52, W - 104, H - 104);
-    }
-
-    // 齿孔边（邮票式）
-    if (deco.holes === 'edge') {
-      c.save();
-      c.globalCompositeOperation = 'destination-out';
-      const step = 34, r = 8;
-      for (let x = step / 2; x < W; x += step) {
-        c.beginPath(); c.arc(x, 0, r, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(x, H, r, 0, Math.PI * 2); c.fill();
-      }
-      for (let y = step / 2; y < H; y += step) {
-        c.beginPath(); c.arc(0, y, r, 0, Math.PI * 2); c.fill();
-        c.beginPath(); c.arc(W, y, r, 0, Math.PI * 2); c.fill();
-      }
-      c.restore();
-    }
-
-    // 胶片齿孔
-    if (deco.holes === 'film') {
-      c.save();
-      c.fillStyle = rgba('#000000', 0.55);
-      c.fillRect(0, 54, W, 128);
-      c.fillRect(0, H - 190, W, 128);
-      c.globalCompositeOperation = 'destination-out';
-      for (let x = 34; x < W - 20; x += 76) {
-        rr(c, x, 74, 42, 34, 6); c.fill();
-        rr(c, x, H - 170, 42, 34, 6); c.fill();
-      }
-      c.restore();
-    }
-
-    // 撕口
-    if (design.decor.tear && deco.tear === 'h') {
-      const y = design.decor.tearY;
-      c.save();
-      c.setLineDash([13, 13]);
-      c.strokeStyle = rgba(p.ink, 0.30);
-      c.lineWidth = 3;
-      c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
-      c.restore();
-      notch(c, 0, y, 26);
-      notch(c, W, y, 26);
-    }
-    if (design.decor.tear && deco.tear === 'v') {
-      const x = design.decor.tearX, y0 = design.decor.tearY;
-      c.save();
-      c.setLineDash([13, 13]);
-      c.strokeStyle = rgba(p.ink, 0.30);
-      c.lineWidth = 3;
-      c.beginPath(); c.moveTo(x, y0); c.lineTo(x, H); c.stroke();
-      c.restore();
-      notch(c, x, y0, 26);
-    }
-
-    // 条码
-    if (design.decor.barcode && deco.barcode) {
-      const b = deco.barcode;
-      const rand = mulberry32(hash(design.tpl + (itemByKey('no') || {}).text));
-      c.save();
-      c.fillStyle = p.ink;
-      let cx = b.x;
-      while (cx < b.x + b.w) {
-        const bw = 2 + Math.floor(rand() * 5);
-        if (rand() > 0.3) c.fillRect(cx, b.y, bw, b.h);
-        cx += bw + 2 + Math.floor(rand() * 4);
-      }
-      c.restore();
-    }
+    // 纸边：一圈很淡的描边，导出时更像实物
+    c.strokeStyle = rgba(p.ink, .10);
+    c.lineWidth = 2;
+    c.strokeRect(1, 1, W - 2, H - 2);
 
     layerDirty = false;
   }
 
-  function notch(c, x, y, r) {
+  /* ---------------- 画照片 ---------------- */
+  const TONE_FILTER = { normal: '', warm: 'sepia(.22) saturate(1.12)', cool: 'saturate(1.06) hue-rotate(-10deg)', mono: 'grayscale(1) contrast(1.06)' };
+
+  function archPath(c, x, y, w, h) {
+    const r = w / 2;
+    c.beginPath();
+    c.moveTo(x, y + h);
+    c.lineTo(x, y + Math.min(r, h));
+    c.arc(x + r, y + Math.min(r, h), r, Math.PI, 0);
+    c.lineTo(x + w, y + h);
+    c.closePath();
+  }
+
+  function tornPath(c, x, y, w, h) {
+    const step = 26, jitter = 8;
+    c.beginPath();
+    c.moveTo(x, y);
+    for (let px = x; px < x + w - step; px += step) c.lineTo(px + step, y + (noise1(px * .37) - .5) * jitter);
+    c.lineTo(x + w, y);
+    for (let py = y; py < y + h - step; py += step) c.lineTo(x + w + (noise1(py * .51 + 9) - .5) * jitter, py + step);
+    c.lineTo(x + w, y + h);
+    for (let px = x + w; px > x + step; px -= step) c.lineTo(px - step, y + h + (noise1(px * .43 + 3) - .5) * jitter);
+    c.lineTo(x, y + h);
+    for (let py = y + h; py > y + step; py -= step) c.lineTo(x + (noise1(py * .29 + 7) - .5) * jitter, py - step);
+    c.closePath();
+  }
+
+  function photoOffset(p, ins, iw, ih) {
+    const im = IMG.get(p.id);
+    if (!im) return null;
+    const scale = Math.max(iw / im.width, ih / im.height) * (p.zoom || 1);
+    const dw = im.width * scale, dh = im.height * scale;
+    const maxX = Math.max(0, (dw - iw) / 2), maxY = Math.max(0, (dh - ih) / 2);
+    return { im, dw, dh, maxX, maxY, ox: clamp(p.ox || 0, -maxX, maxX), oy: clamp(p.oy || 0, -maxY, maxY) };
+  }
+
+  function drawPhoto(c, p) {
+    const w = p.w, h = p.h;
+    const cx = p.x + w / 2, cy = p.y + h / 2;
+    const ins = INSETS[p.mask] || INSETS.rect;
+
     c.save();
-    c.globalCompositeOperation = 'destination-out';
-    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
+    c.globalAlpha = p.alpha == null ? 1 : p.alpha;
+    c.translate(cx, cy);
+    c.rotate((p.rot || 0) * Math.PI / 180);
+    const x = -w / 2, y = -h / 2;
+
+    if (p.shadow) {
+      c.shadowColor = 'rgba(25,15,8,.30)';
+      c.shadowBlur = 26;
+      c.shadowOffsetY = 12;
+    }
+
+    if (p.mask === 'polaroid') {
+      c.fillStyle = '#fdfbf6';
+      rr(c, x, y, w, h, 10); c.fill();
+    } else if (p.mask === 'film') {
+      c.fillStyle = '#0f0d0b';
+      rr(c, x, y, w, h, 6); c.fill();
+    } else if (p.mask === 'torn') {
+      c.fillStyle = '#fffdf7';
+      tornPath(c, x - 7, y - 7, w + 14, h + 14); c.fill();
+    }
+    c.shadowColor = 'transparent';
+    c.shadowBlur = 0;
+    c.shadowOffsetY = 0;
+
+    const ix = x + ins.l, iy = y + ins.t, iw = w - ins.l - ins.r, ih = h - ins.t - ins.b;
+
+    c.save();
+    if (p.mask === 'circle') { c.beginPath(); c.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2); }
+    else if (p.mask === 'arch') archPath(c, ix, iy, iw, ih);
+    else if (p.mask === 'torn') tornPath(c, ix, iy, iw, ih);
+    else rr(c, ix, iy, iw, ih, p.mask === 'polaroid' ? 3 : (p.mask === 'film' ? 2 : (p.r ?? 14)));
+    c.clip();
+
+    c.fillStyle = '#ded2bd';
+    c.fillRect(ix, iy, iw, ih);
+
+    const info = photoOffset(p, ins, iw, ih);
+    if (info) {
+      const dx = ix + (iw - info.dw) / 2 + info.ox;
+      const dy = iy + (ih - info.dh) / 2 + info.oy;
+      const f = TONE_FILTER[p.tone || 'normal'];
+      if (f && CAN_FILTER) c.filter = f;
+      try { c.drawImage(info.im, dx, dy, info.dw, info.dh); } catch (e) { /* 忽略 */ }
+      c.filter = 'none';
+    } else {
+      c.fillStyle = 'rgba(80,60,40,.45)';
+      c.font = `500 ${Math.round(clamp(Math.min(iw, ih) * .06, 16, 34))}px ${FAM.sans}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText('点「＋ 照片」放照片', ix + iw / 2, iy + ih / 2);
+    }
+    c.restore();
+
+    if (p.mask === 'film') {
+      c.fillStyle = 'rgba(250,246,238,.92)';
+      const n = Math.max(6, Math.round(w / 70));
+      const bw = (w - 32) / n;
+      for (let i = 0; i < n; i++) {
+        const sx = x + 16 + i * bw;
+        rr(c, sx, y + 9, bw * .46, 26, 5); c.fill();
+        rr(c, sx, y + h - 35, bw * .46, 26, 5); c.fill();
+      }
+    }
+
+    if (p.mask === 'polaroid' && p.caption) {
+      c.fillStyle = rgba(design.palette.ink, .8);
+      c.font = `500 ${Math.round(clamp(w * .045, 14, 26))}px ${FAM.sans}`;
+      c.textAlign = 'center';
+      c.textBaseline = 'middle';
+      c.fillText(String(p.caption).slice(0, 24), 0, y + h - 40);
+    }
+
     c.restore();
   }
 
-  function rgba(hex, a) {
-    const h = hex.replace('#', '');
-    const n = h.length === 3 ? h.split('').map(x => x + x).join('') : h;
-    const r = parseInt(n.slice(0, 2), 16), g = parseInt(n.slice(2, 4), 16), b = parseInt(n.slice(4, 6), 16);
-    return `rgba(${r},${g},${b},${a})`;
-  }
-  function mix(a, b, t) {
-    const pa = parse(a), pb = parse(b);
-    const to = i => Math.round(pa[i] + (pb[i] - pa[i]) * t);
-    return `rgb(${to(0)},${to(1)},${to(2)})`;
-  }
-  function parse(hex) {
-    const h = hex.replace('#', '');
-    const n = h.length === 3 ? h.split('').map(x => x + x).join('') : h;
-    return [parseInt(n.slice(0, 2), 16), parseInt(n.slice(2, 4), 16), parseInt(n.slice(4, 6), 16)];
-  }
-
-  /* ---------------- 绘制：照片 / 邮戳 / 文字 ---------------- */
-  function photoBaseScale(p) {
-    if (!img) return 1;
-    return Math.max(p.w / img.width, p.h / img.height);
-  }
-
-  function clampPhoto(p) {
-    if (!img) return;
-    const s = photoBaseScale(p) * (p.zoom || 1);
-    const dw = img.width * s, dh = img.height * s;
-    const mx = Math.max(0, (dw - p.w) / 2);
-    const my = Math.max(0, (dh - p.h) / 2);
-    p.ox = clamp(p.ox || 0, -mx, mx);
-    p.oy = clamp(p.oy || 0, -my, my);
-  }
-
-  function drawPhoto() {
-    const p = design.photo;
-    if (p.hidden) return;
-    ctx.save();
-    rr(ctx, p.x, p.y, p.w, p.h, p.r || 0);
-    ctx.clip();
-    if (img) {
-      clampPhoto(p);
-      const s = photoBaseScale(p) * (p.zoom || 1);
-      const dw = img.width * s, dh = img.height * s;
-      const cx = p.x + p.w / 2 + (p.ox || 0);
-      const cy = p.y + p.h / 2 + (p.oy || 0);
-      ctx.drawImage(img, cx - dw / 2, cy - dh / 2, dw, dh);
-    } else {
-      ctx.fillStyle = rgba(design.palette.ink, 0.05);
-      ctx.fillRect(p.x, p.y, p.w, p.h);
-      ctx.fillStyle = rgba(design.palette.ink, 0.38);
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.font = `600 34px ${FAM.sans}`;
-      ctx.fillText('上传一张旅行照', p.x + p.w / 2, p.y + p.h / 2);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-    }
-    ctx.restore();
-
-    ctx.save();
-    ctx.strokeStyle = rgba(design.palette.ink, 0.14);
-    ctx.lineWidth = 2;
-    rr(ctx, p.x, p.y, p.w, p.h, p.r || 0);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawStampCircle() {
-    const deco = templateDecor();
-    if (!design.decor.stamp || !deco.stamp) return;
-    const st = itemByKey('stamp');
-    if (!st || !st.text) return;
-    const c = deco.stamp;
-    ctx.save();
-    ctx.strokeStyle = rgba(design.palette.accent, 0.95);
-    ctx.lineWidth = 3;
-    ctx.setLineDash([7, 5]);
-    ctx.beginPath(); ctx.arc(c.x, c.y, c.r, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawTexts() {
-    design.items.forEach(it => {
-      if (!it.text || it.hidden) return;
-      const box = textBox(it);
-      ctx.save();
-      ctx.globalAlpha = it.alpha == null ? 1 : it.alpha;
-      ctx.fillStyle = colorOf(it);
-      setFont(ctx, it);
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'top';
-      if (it.rot) {
-        ctx.translate(box.x + box.w / 2, box.y + box.h / 2);
-        ctx.rotate(it.rot);
-        ctx.translate(-(box.x + box.w / 2), -(box.y + box.h / 2));
-      }
-      drawSpaced(ctx, it, box.x, it.y);
-      ctx.restore();
+  /* ---------------- 画文字 ---------------- */
+  function drawItem(c, item) {
+    if (item.hidden || !item.text || item.id === editingId) return;
+    const box = textBox(item);
+    c.save();
+    c.globalAlpha = item.alpha == null ? 1 : item.alpha;
+    c.translate(box.x + box.w / 2, box.y + box.h / 2);
+    c.rotate((item.rot || 0) * Math.PI / 180);
+    setFont(c, item);
+    c.textAlign = 'left';
+    c.textBaseline = 'top';
+    c.fillStyle = colorOf(item);
+    const gap = item.spacing || 0;
+    const lines = linesOf(item);
+    lines.forEach((line, i) => {
+      const chars = Array.from(line);
+      let lw = 0;
+      chars.forEach(ch => { lw += c.measureText(ch).width + gap; });
+      if (chars.length) lw -= gap;
+      let sx = -box.w / 2;
+      if (item.align === 'center') sx = -lw / 2;
+      else if (item.align === 'right') sx = box.w / 2 - lw;
+      let px = sx;
+      const py = -box.h / 2 + i * box.lh;
+      chars.forEach(ch => { c.fillText(ch, px, py); px += c.measureText(ch).width + gap; });
     });
+    c.restore();
   }
 
-  function drawSelection() {
-    if (!sel) return;
-    const box = sel === 'photo' ? { ...design.photo } : (() => {
-      const it = getItem(sel);
-      return it ? textBox(it) : null;
-    })();
-    if (!box) return;
-    const a = design.palette.accent;
-    ctx.save();
-    ctx.strokeStyle = a;
-    ctx.lineWidth = 3;
-    ctx.setLineDash([10, 8]);
-    ctx.strokeRect(box.x - 6, box.y - 6, box.w + 12, box.h + 12);
-    ctx.setLineDash([]);
-    ctx.fillStyle = a;
-    ctx.beginPath();
-    ctx.arc(box.x + box.w + 6, box.y + box.h + 6, 13, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(box.x + box.w + 6, box.y + box.h + 6, 6, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.restore();
+  /* ---------------- 选中框 ---------------- */
+  function selectedEl() {
+    if (!selection) return null;
+    if (selection.kind === 'photo') return design.photos.find(p => p.id === selection.id) || null;
+    return design.items.find(i => i.id === selection.id) || null;
+  }
+  function elBox(el, kind) {
+    if (kind === 'photo') return { cx: el.x + el.w / 2, cy: el.y + el.h / 2, w: el.w, h: el.h };
+    const b = textBox(el);
+    return { cx: b.x + b.w / 2, cy: b.y + b.h / 2, w: b.w, h: b.h };
   }
 
-  function render(withUI = true) {
+  function drawSelection(c) {
+    const el = selectedEl();
+    if (!el || (typeof el.text === 'string' && !el.text)) return;
+    const box = elBox(el, selection.kind);
+    c.save();
+    c.translate(box.cx, box.cy);
+    c.rotate((el.rot || 0) * Math.PI / 180);
+    c.strokeStyle = 'rgba(201,163,90,.95)';
+    c.lineWidth = 3;
+    c.setLineDash([13, 9]);
+    c.strokeRect(-box.w / 2 - 4, -box.h / 2 - 4, box.w + 8, box.h + 8);
+    c.setLineDash([]);
+
+    // 缩放手柄
+    c.beginPath(); c.arc(box.w / 2, box.h / 2, 17, 0, Math.PI * 2);
+    c.fillStyle = '#fffaf0'; c.fill();
+    c.strokeStyle = '#c9a35a'; c.lineWidth = 3.4; c.stroke();
+    c.beginPath(); c.arc(box.w / 2, box.h / 2, 6, 0, Math.PI * 2);
+    c.fillStyle = '#c9a35a'; c.fill();
+
+    // 旋转手柄
+    const ry = -box.h / 2 - 54;
+    c.beginPath(); c.moveTo(0, -box.h / 2 - 4); c.lineTo(0, ry + 18);
+    c.strokeStyle = 'rgba(201,163,90,.9)'; c.lineWidth = 2.4; c.stroke();
+    c.beginPath(); c.arc(0, ry, 19, 0, Math.PI * 2);
+    c.fillStyle = '#fffaf0'; c.fill();
+    c.strokeStyle = '#c9a35a'; c.lineWidth = 3; c.stroke();
+    c.fillStyle = '#a8833a';
+    c.font = `600 20px ${FAM.sans}`;
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('⟳', 0, ry + 1);
+    c.restore();
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function render() {
     if (!ctx) return;
     if (layerDirty) paintBase();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, W, H);
     ctx.drawImage(layer, 0, 0);
-    drawPhoto();
-    drawStampCircle();
-    if (design.decor.stamp) {
-      const deco = templateDecor();
-      const st = itemByKey('stamp');
-      if (deco.stamp && st && st.text) {
-        // 邮戳里的小日期（从日期那行里抽 MM.DD）
-        const d = String((itemByKey('date') || {}).text || '');
-        const m = d.match(/(\d{1,2})[.\-/](\d{1,2})/);
-        const short = m ? pad2(m[1]) + '.' + pad2(m[2]) : dotDate(todayStr()).slice(5);
-        ctx.save();
-        ctx.fillStyle = rgba(design.palette.accent, 0.95);
-        ctx.font = `600 19px ${FAM.sans}`;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(short, deco.stamp.x, deco.stamp.y + 30);
-        ctx.restore();
-      }
+
+    design.photos.filter(p => !p.hidden)
+      .slice().sort((a, b) => (a.z || 0) - (b.z || 0))
+      .forEach(p => drawPhoto(ctx, p));
+
+    design.items.forEach(it => drawItem(ctx, it));
+
+    if (!design.photos.some(p => !p.hidden)) {
+      const s = (TPL[design.tpl] || TPL.retro).photos[0] || SLOT1[0];
+      ctx.save();
+      ctx.strokeStyle = 'rgba(90,70,50,.35)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([16, 12]);
+      rr(ctx, s.x, s.y, s.w, s.h, s.r || 14);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = 'rgba(90,70,50,.55)';
+      ctx.font = `500 32px ${FAM.sans}`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('点「＋ 照片」放一张旅行照', s.x + s.w / 2, s.y + s.h / 2);
+      ctx.restore();
     }
-    drawTexts();
-    if (withUI) drawSelection();
+
+    drawSelection(ctx);
+    if (DBG && stageEl) {
+      stageEl.dataset.dbg = design.tpl + ' :: ' + design.photos.map(p =>
+        [Math.round(p.x), Math.round(p.y), Math.round(p.w), Math.round(p.h), IMG.has(p.id) ? 1 : 0, p.mask, p.z].join('/')).join(' | ');
+    }
   }
 
-  /* ---------------- 交互 ---------------- */
+  function renderTo(c, scale) {
+    if (layerDirty) paintBase();
+    c.save();
+    c.scale(scale, scale);
+    c.drawImage(layer, 0, 0);
+    design.photos.filter(p => !p.hidden)
+      .slice().sort((a, b) => (a.z || 0) - (b.z || 0))
+      .forEach(p => drawPhoto(c, p));
+    design.items.forEach(it => drawItem(c, it));
+    c.restore();
+  }
+
+  /* ---------------- 命中 ---------------- */
   function toCanvas(e) {
     const r = canvas.getBoundingClientRect();
-    return { x: (e.clientX - r.left) * (W / r.width), y: (e.clientY - r.top) * (H / r.height) };
+    return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+  }
+  function localPoint(box, rot, p) {
+    const a = -(rot || 0) * Math.PI / 180;
+    const dx = p.x - box.cx, dy = p.y - box.cy;
+    return { x: dx * Math.cos(a) - dy * Math.sin(a), y: dx * Math.sin(a) + dy * Math.cos(a) };
   }
 
-  function handleHit(p) {
-    if (!sel) return false;
-    const box = sel === 'photo' ? { ...design.photo } : (() => {
-      const it = getItem(sel);
-      return it ? textBox(it) : null;
-    })();
-    if (!box) return false;
-    const hx = box.x + box.w + 6, hy = box.y + box.h + 6;
-    return Math.hypot(p.x - hx, p.y - hy) < 34;
-  }
-
-  function hitTest(p) {
+  function hitAt(p) {
+    if (selection) {
+      const el = selectedEl();
+      if (el && !(typeof el.text === 'string' && !el.text)) {
+        const box = elBox(el, selection.kind);
+        const l = localPoint(box, el.rot, p);
+        if (Math.hypot(l.x - box.w / 2, l.y - box.h / 2) < 48) return { handle: 'resize', kind: selection.kind, id: selection.id };
+        if (Math.hypot(l.x, l.y - (-box.h / 2 - 54)) < 48) return { handle: 'rotate', kind: selection.kind, id: selection.id };
+      }
+    }
     for (let i = design.items.length - 1; i >= 0; i--) {
       const it = design.items[i];
-      if (!it.text || it.hidden) continue;
-      const b = textBox(it);
-      if (p.x >= b.x - 8 && p.x <= b.x + b.w + 8 && p.y >= b.y - 8 && p.y <= b.y + b.h + 8) return it.id;
+      if (it.hidden || !it.text) continue;
+      const box = elBox(it, 'text');
+      const l = localPoint(box, it.rot, p);
+      if (Math.abs(l.x) <= box.w / 2 + 12 && Math.abs(l.y) <= box.h / 2 + 8) return { kind: 'text', id: it.id };
     }
-    const ph = design.photo;
-    if (!ph.hidden && p.x >= ph.x && p.x <= ph.x + ph.w && p.y >= ph.y && p.y <= ph.y + ph.h) return 'photo';
+    const photos = design.photos.filter(ph => !ph.hidden).slice().sort((a, b) => (b.z || 0) - (a.z || 0));
+    for (const ph of photos) {
+      const box = elBox(ph, 'photo');
+      const l = localPoint(box, ph.rot, p);
+      if (Math.abs(l.x) <= box.w / 2 && Math.abs(l.y) <= box.h / 2) return { kind: 'photo', id: ph.id };
+    }
     return null;
   }
 
-  function onDown(e) {
-    if (inlineEl && !inlineEl.hidden) commitInline();
-    const p = toCanvas(e);
-    try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (_) { }
-
-    if (handleHit(p)) {
-      const box = sel === 'photo' ? { ...design.photo } : textBox(getItem(sel));
-      drag = { mode: 'resize', id: sel, start: p, box, baseSize: sel !== 'photo' ? (getItem(sel) || {}).size : 0 };
+  /* ---------------- 撤销 ---------------- */
+  function snap() {
+    try {
+      undoStack.push(JSON.stringify(design));
+      if (undoStack.length > 40) undoStack.shift();
+    } catch (e) { /* 忽略 */ }
+  }
+  function undo() {
+    if (!undoStack.length) { toast('没有可撤销的步骤'); return; }
+    try {
+      design = JSON.parse(undoStack.pop());
+      selection = null;
+      layerDirty = true;
       render();
+      syncPanel();
+      queueDraftSave();
+      toast('已撤销');
+    } catch (e) { /* 忽略 */ }
+  }
+
+  /* ---------------- 交互 ---------------- */
+  let dragSnapped = false;
+
+  function onDown(e) {
+    if (inlineWrap && !inlineWrap.hidden) commitInline();
+    try { canvas.setPointerCapture && canvas.setPointerCapture(e.pointerId); } catch (_) { }
+    const p = toCanvas(e);
+    pointers.set(e.pointerId, p);
+
+    if (pointers.size === 2) {
+      const el = selectedEl();
+      if (el) {
+        const pts = Array.from(pointers.values());
+        const [a, b] = pts;
+        gesture = {
+          dist: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+          ang: Math.atan2(b.y - a.y, b.x - a.x),
+          kind: selection.kind,
+          id: selection.id,
+          base: selection.kind === 'photo'
+            ? { w: el.w, h: el.h, rot: el.rot || 0 }
+            : { size: el.size, rot: el.rot || 0 }
+        };
+        snap();
+      }
+      drag = null;
       return;
     }
 
-    const hit = hitTest(p);
-    if (!hit) { sel = null; render(); syncSelPanel(); return; }
-    sel = hit;
-    const target = hit === 'photo' ? design.photo : getItem(hit);
+    const hit = hitAt(p);
+    if (!hit) {
+      selection = null;
+      render();
+      syncPanel();
+      return;
+    }
+
+    if (hit.handle) {
+      const el = selectedEl();
+      const box = elBox(el, hit.kind);
+      drag = {
+        type: hit.handle, kind: hit.kind, id: hit.id, start: p, box,
+        base: hit.kind === 'photo' ? { w: el.w, h: el.h } : { size: el.size },
+        rot0: el.rot || 0
+      };
+      snap();
+      return;
+    }
+
+    selection = { kind: hit.kind, id: hit.id };
+    const el = selectedEl();
     drag = {
-      mode: hit === 'photo' ? (e.shiftKey ? 'panimg' : 'moveframe') : 'move',
-      id: hit,
-      start: p,
-      ox: target.x != null ? target.x : 0,
-      oy: target.y != null ? target.y : 0,
-      pox: design.photo.ox || 0,
-      poy: design.photo.oy || 0
+      type: 'move', kind: hit.kind, id: hit.id, start: p,
+      ox: el.x, oy: el.y,
+      pan: e.shiftKey && hit.kind === 'photo',
+      ox0: el.ox || 0, oy0: el.oy || 0
     };
+    snap();
     render();
-    syncSelPanel();
+    syncPanel();
+  }
+
+  function applyGesture() {
+    const el = selectedEl();
+    if (!el || !gesture) return;
+    const pts = Array.from(pointers.values());
+    if (pts.length < 2) return;
+    const [a, b] = pts;
+    const dist = Math.max(1, Math.hypot(a.x - b.x, a.y - b.y));
+    const ang = Math.atan2(b.y - a.y, b.x - a.x);
+    const k = clamp(dist / gesture.dist, .2, 5);
+    const dAng = (ang - gesture.ang) * 180 / Math.PI;
+    if (gesture.kind === 'photo') {
+      el.w = Math.round(clamp(gesture.base.w * k, 120, W));
+      el.h = Math.round(clamp(gesture.base.h * k, 120, H));
+      el.rot = Math.round(gesture.base.rot + dAng);
+    } else {
+      el.size = Math.round(clamp(gesture.base.size * k, 10, 240));
+      el.rot = Math.round(gesture.base.rot + dAng);
+    }
   }
 
   function onMove(e) {
-    if (!drag) return;
+    if (!pointers.has(e.pointerId)) return;
     const p = toCanvas(e);
+    pointers.set(e.pointerId, p);
+    if (gesture) { applyGesture(); render(); return; }
+    if (!drag) return;
+    const el = selectedEl();
+    if (!el) return;
     const dx = p.x - drag.start.x, dy = p.y - drag.start.y;
 
-    if (drag.mode === 'move') {
-      const it = getItem(drag.id);
-      if (it) { it.x = Math.round(drag.ox + dx); it.y = Math.round(drag.oy + dy); }
-    } else if (drag.mode === 'moveframe') {
-      const ph = design.photo;
-      ph.x = Math.round(clamp(drag.ox + dx, 0, W - ph.w));
-      ph.y = Math.round(clamp(drag.oy + dy, 0, H - ph.h));
-    } else if (drag.mode === 'panimg') {
-      design.photo.ox = drag.pox + dx;
-      design.photo.oy = drag.poy + dy;
-      clampPhoto(design.photo);
-    } else if (drag.mode === 'resize') {
-      if (drag.id === 'photo') {
-        const p2 = design.photo;
-        p2.w = clamp(Math.round(p.x - p2.x), 140, W - p2.x - 20);
-        p2.h = clamp(Math.round(p.y - p2.y), 140, H - p2.y - 20);
-        clampPhoto(p2);
+    if (drag.type === 'move') {
+      if (drag.pan) {
+        el.ox = drag.ox0 + dx;
+        el.oy = drag.oy0 + dy;
+        const ins = INSETS[el.mask] || INSETS.rect;
+        const info = photoOffset(el, ins, el.w - ins.l - ins.r, el.h - ins.t - ins.b);
+        if (info) { el.ox = clamp(el.ox, -info.maxX, info.maxX); el.oy = clamp(el.oy, -info.maxY, info.maxY); }
       } else {
-        const it = getItem(drag.id);
-        if (it) it.size = clamp(Math.round((drag.baseSize || it.size) * (1 + dy / 260)), 10, 260);
+        el.x = Math.round(drag.ox + dx);
+        el.y = Math.round(drag.oy + dy);
       }
+    } else if (drag.type === 'resize') {
+      const box = drag.box;
+      const l = localPoint(box, el.rot, p);
+      const baseDist = Math.hypot(box.w / 2, box.h / 2) || 1;
+      const k = clamp(Math.hypot(l.x, l.y) / baseDist, .18, 6);
+      if (drag.kind === 'photo') {
+        const w = clamp(drag.base.w * k, 120, W);
+        const h = clamp(drag.base.h * k, 120, H);
+        el.w = Math.round(w); el.h = Math.round(h);
+        el.x = Math.round(box.cx - w / 2);
+        el.y = Math.round(box.cy - h / 2);
+      } else {
+        el.size = Math.round(clamp(drag.base.size * k, 10, 240));
+      }
+    } else if (drag.type === 'rotate') {
+      const box = drag.box;
+      let rot = Math.atan2(p.y - box.cy, p.x - box.cx) * 180 / Math.PI + 90;
+      const near = Math.round(rot / 15) * 15;
+      if (Math.abs(rot - near) < 5) rot = near;
+      el.rot = Math.round(clamp(rot, -180, 180));
     }
     render();
   }
 
-  function onUp() {
-    if (!drag) return;
-    drag = null;
-    syncSelPanel();
-    queueDraftSave();
+  function onUp(e) {
+    if (e && e.pointerId != null) pointers.delete(e.pointerId);
+    if (pointers.size < 2) gesture = null;
+    if (drag) {
+      drag = null;
+      syncPanel();
+      queueDraftSave();
+      render();
+    }
   }
 
   function onWheel(e) {
-    if (sel !== 'photo') return;
+    const el = selectedEl();
+    if (!el) return;
     e.preventDefault();
-    design.photo.zoom = clamp((design.photo.zoom || 1) * (1 - e.deltaY * 0.0012), 1, 4);
-    clampPhoto(design.photo);
+    if (selection.kind === 'photo') {
+      if (e.ctrlKey || e.metaKey) el.rot = Math.round(clamp((el.rot || 0) + (e.deltaY > 0 ? 6 : -6), -180, 180));
+      else el.zoom = clamp((el.zoom || 1) * (1 - e.deltaY * .0012), 1, 4);
+    } else {
+      el.size = Math.round(clamp((el.size || 20) * (1 - e.deltaY * .0012), 10, 240));
+    }
     render();
-    syncSelPanel();
+    syncPanel();
     queueDraftSave();
   }
 
   function onDblClick(e) {
     const p = toCanvas(e);
-    const hit = hitTest(p);
-    if (hit && hit !== 'photo') {
-      sel = hit;
+    const hit = hitAt(p);
+    if (!hit || hit.handle) return;
+    selection = { kind: hit.kind, id: hit.id };
+    if (hit.kind === 'text') {
       render();
-      syncSelPanel();
-      startInline(getItem(hit));
-    } else if (hit === 'photo') {
-      design.photo.zoom = 1; design.photo.ox = 0; design.photo.oy = 0;
+      syncPanel();
+      startInline(selectedEl());
+    } else {
+      const el = selectedEl();
+      el.zoom = 1; el.ox = 0; el.oy = 0;
       render();
-      toast('照片已复位');
+      syncPanel();
+      toast('画面已复位');
     }
   }
 
-  /* ---------------- 就地编辑文字 ---------------- */
+  /* ---------------- 就地改字 ---------------- */
   function startInline(item) {
-    if (!item) return;
+    if (!item || !inlineWrap) return;
     const box = textBox(item);
     const k = stageEl.clientWidth / W;
-    inlineEl.hidden = false;
-    inlineEl.style.display = 'block';
-    inlineEl.style.left = Math.max(0, box.x * k - 3) + 'px';
-    inlineEl.style.top = Math.max(0, box.y * k - 3) + 'px';
-    inlineEl.style.width = Math.max(96, box.w * k + 18) + 'px';
-    inlineEl.style.height = Math.max(26, box.h * k + 6) + 'px';
+    editingId = item.id;
+    inlineWrap.hidden = false;
+    inlineWrap.style.display = 'block';
+    inlineWrap.style.left = Math.max(0, box.x * k - 6) + 'px';
+    inlineWrap.style.top = Math.max(0, box.y * k - 6) + 'px';
+    inlineEl.value = item.text || '';
     inlineEl.style.fontSize = (item.size * k) + 'px';
     inlineEl.style.fontWeight = item.weight || 500;
     inlineEl.style.fontFamily = FAM[item.family] || FAM.sans;
     inlineEl.style.letterSpacing = ((item.spacing || 0) * k) + 'px';
+    inlineEl.style.lineHeight = '1.28';
     inlineEl.style.color = colorOf(item);
-    inlineEl.value = item.text || '';
-    inlineEl.dataset.id = item.id;
-    setTimeout(() => { inlineEl.focus(); inlineEl.select(); }, 0);
+    inlineEl.style.textAlign = item.align || 'left';
+    layoutInline();
+    render();
+    setTimeout(() => { try { inlineEl.focus(); inlineEl.select(); } catch (e) { } }, 0);
+  }
+
+  function layoutInline() {
+    const it = design.items.find(i => i.id === editingId);
+    if (!it || !inlineEl) return;
+    const k = stageEl.clientWidth / W;
+    const m = textMetrics({ ...it, text: inlineEl.value });
+    inlineEl.style.width = Math.max(120, m.w * k + 30) + 'px';
+    inlineEl.style.height = Math.max(30, m.h * k + 12) + 'px';
   }
 
   function commitInline() {
-    if (!inlineEl || inlineEl.hidden) return;
-    const it = getItem(inlineEl.dataset.id);
+    if (!inlineWrap || inlineWrap.hidden) return;
+    const it = design.items.find(i => i.id === editingId);
     if (it) {
       it.text = inlineEl.value;
-      if (it.k === 'no' && !it.text.trim()) it.text = '';
-      layerDirty = true;
+      if (!it.text.trim() && it.k !== 'extra') it.text = '';
     }
-    inlineEl.hidden = true;
-    inlineEl.style.display = 'none';
+    editingId = null;
+    inlineWrap.hidden = true;
+    inlineWrap.style.display = 'none';
+    layerDirty = true;
     render();
-    syncSelPanel();
+    syncPanel();
     queueDraftSave();
   }
 
-  /* ---------------- 上传 / 解码任意格式 ---------------- */
-  async function decodeImage(file) {
-    const opts = [{ imageOrientation: 'from-image' }, {}];
-    for (const o of opts) {
-      try { return await createImageBitmap(file, o); } catch (err) { /* 继续尝试 */ }
+  /* ---------------- 草稿 ---------------- */
+  function queueDraftSave() {
+    clearTimeout(draftTimer);
+    draftTimer = setTimeout(saveDraft, 500);
+  }
+  function saveDraft() {
+    try { localStorage.setItem(userKey(), JSON.stringify(design)); } catch (e) { /* 忽略 */ }
+  }
+
+  async function loadPhotos(prefix) {
+    for (const p of design.photos) {
+      const keys = [prefix + p.id, prefix.replace(/:$/, '')];
+      for (const key of keys) {
+        try {
+          const blob = await idbGet('photos', key);
+          if (blob) {
+            BLOBS.set(p.id, blob);
+            IMG.set(p.id, await decodeImage(blob));
+            break;
+          }
+        } catch (e) { /* 忽略 */ }
+      }
     }
-    return await new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
+    render();
+  }
+
+  /* ---------------- 图片解码 ---------------- */
+  async function decodeImage(blob) {
+    if (window.createImageBitmap) {
+      try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); } catch (e) { /* 继续 */ }
+      try { return await createImageBitmap(blob); } catch (e) { /* 继续 */ }
+    }
+    return await new Promise((res, rej) => {
+      const url = URL.createObjectURL(blob);
       const im = new Image();
-      im.onload = () => { URL.revokeObjectURL(url); resolve(im); };
-      im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('decode')); };
+      im.onload = () => { URL.revokeObjectURL(url); res(im); };
+      im.onerror = () => { URL.revokeObjectURL(url); rej(new Error('decode failed')); };
       im.src = url;
     });
   }
 
   function shrink(src) {
-    const maxSide = 2600;
-    const w = src.width || src.naturalWidth, h = src.height || src.naturalHeight;
-    if (!w || Math.max(w, h) <= maxSide) return src;
-    const k = maxSide / Math.max(w, h);
-    const c = document.createElement('canvas');
-    c.width = Math.round(w * k);
-    c.height = Math.round(h * k);
-    c.getContext('2d').drawImage(src, 0, 0, c.width, c.height);
-    return c;
+    const max = 2600;
+    const w = src.width, h = src.height;
+    if (Math.max(w, h) <= max) return src;
+    const k = max / Math.max(w, h);
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(w * k);
+    cv.height = Math.round(h * k);
+    const c = cv.getContext('2d');
+    c.drawImage(src, 0, 0, cv.width, cv.height);
+    return cv;
   }
 
-  async function useFile(file) {
-    if (!file) return;
-    toast('正在读取照片…');
-    try {
-      let bmp = await decodeImage(file);
-      bmp = shrink(bmp);
-      img = bmp;
-      photoBlob = file;
-      design.photo.hidden = false;
-      design.photo.zoom = 1; design.photo.ox = 0; design.photo.oy = 0;
-      render();
-      idbPut('photos', 'draft', file).catch(() => {});
-      queueDraftSave();
-      toast('照片已放上票面');
-    } catch (e) {
-      toast('这个格式浏览器解不开，先转成 JPG / PNG / WebP 再试');
+  async function useFiles(files, replaceId) {
+    const list = Array.from(files || []).filter(f => f && /^image\//.test(f.type || '') || /\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/i.test((f && f.name) || ''));
+    if (!list.length) return;
+    for (const file of list) {
+      let src;
+      try { src = shrink(await decodeImage(file)); }
+      catch (e) { toast('这个格式浏览器解不开，先转成 JPG / PNG / WebP 再试'); continue; }
+
+      let target;
+      if (replaceId) { target = design.photos.find(p => p.id === replaceId); replaceId = null; }
+      if (!target) {
+        const tpl = TPL[design.tpl] || TPL.retro;
+        const visible = design.photos.filter(p => !p.hidden);
+        const slot = tpl.photos[visible.length] || null;
+        target = {
+          id: uid('ph_'),
+          x: slot ? slot.x : 96 + visible.length * 46,
+          y: slot ? slot.y : 210 + visible.length * 46,
+          w: slot ? slot.w : 520,
+          h: slot ? slot.h : 380,
+          r: slot ? (slot.r ?? 14) : 14,
+          rot: 0, mask: 'rect', zoom: 1, ox: 0, oy: 0,
+          alpha: 1, tone: 'normal', shadow: true, z: visible.length, hidden: false
+        };
+        design.photos.push(target);
+      }
+      target.hidden = false;
+      IMG.set(target.id, src);
+      BLOBS.set(target.id, file);
+      try { await idbPut('photos', 'draft:' + target.id, file); } catch (e) { /* 忽略 */ }
+      selection = { kind: 'photo', id: target.id };
     }
+
+    // 数量超过模板自带的位置时，自动切到双图 / 四格版式，避免照片叠在一起
+    const count = design.photos.filter(p => !p.hidden).length;
+    const slots = (TPL[design.tpl] || TPL.retro).photos.length;
+    if (count > slots) placePhotos(count);
+
+    layerDirty = true;
+    render();
+    syncPanel();
+    queueDraftSave();
+    toast(list.length > 1 ? `加了 ${list.length} 张照片` : '照片已放上票面');
   }
 
-  /* ---------------- 存取 ---------------- */
-  function ticketList() {
-    if (!window.__ticket || typeof window.__ticket.get !== 'function') return [];
-    const l = window.__ticket.get();
-    return Array.isArray(l) ? l : [];
+  /* ---------------- 选中面板 ---------------- */
+  function mkBtn(text, fn, cls) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tk-mini' + (cls ? ' ' + cls : '');
+    b.textContent = text;
+    b.addEventListener('click', fn);
+    return b;
   }
-
-  function nextNo() {
-    let max = 0;
-    ticketList().forEach(r => {
-      const n = parseInt(String(r.no || '').replace(/\D/g, ''), 10);
-      if (n > max) max = n;
+  function mkRange(label, min, max, val, cb, unit) {
+    const wrap = document.createElement('label');
+    wrap.className = 'tk-field';
+    const l = document.createElement('span');
+    l.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = min; input.max = max; input.value = val;
+    const out = document.createElement('output');
+    out.textContent = val + (unit || '');
+    input.addEventListener('input', () => { out.textContent = input.value + (unit || ''); cb(+input.value); });
+    wrap.appendChild(l); wrap.appendChild(input); wrap.appendChild(out);
+    return wrap;
+  }
+  function mkChips(list, active, cb) {
+    const row = document.createElement('div');
+    row.className = 'tk-chips';
+    list.forEach(([val, label]) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'tk-chip' + (String(active) === String(val) ? ' is-on' : '');
+      b.textContent = label;
+      b.addEventListener('click', () => { cb(val); });
+      row.appendChild(b);
     });
-    return String(max + 1).padStart(4, '0');
+    return row;
+  }
+  function mkColorRow(label, value, cb) {
+    const row = document.createElement('label');
+    row.className = 'tk-field tk-colorrow';
+    const l = document.createElement('span');
+    l.textContent = label;
+    const input = document.createElement('input');
+    input.type = 'color';
+    input.value = toHex(value);
+    input.addEventListener('input', () => cb(input.value));
+    row.appendChild(l); row.appendChild(input);
+    return row;
   }
 
-  function queueDraftSave() {
-    clearTimeout(saveTimer);
-    saveTimer = setTimeout(() => {
-      try { localStorage.setItem(userKey(), JSON.stringify(design)); } catch (e) { /* 满了就算了 */ }
-      if (window.__ticket && typeof window.__ticket.setDraft === 'function') window.__ticket.setDraft(design);
-    }, 400);
+  function syncPanel() {
+    // 样式 / 配色 / 背景 / 装饰 的选中态
+    $$('#tkTemplates .tk-tpl').forEach(b => b.classList.toggle('is-on', b.dataset.tpl === design.tpl));
+    $$('#tkBgs .tk-chip').forEach(b => b.classList.toggle('is-on', b.dataset.bg === design.bg));
+    $$('#tkDecors .tk-chip').forEach(b => {
+      const id = b.dataset.decor;
+      const on = id === 'holes' ? !!design.decor.holes
+        : id === 'frame' ? !!design.decor.frame
+          : id === 'tear' ? !!design.decor.tear
+            : id === 'barcode' ? !!design.decor.barcode
+              : id === 'stamp' ? !!design.decor.stamp
+                : !!design.decor.grain;
+      b.classList.toggle('is-on', on);
+    });
+    $$('#tkPalettes .tk-swatch').forEach(b => {
+      const p = PALETTES[+b.dataset.i];
+      b.classList.toggle('is-on', p && p.paper === design.palette.paper && p.accent === design.palette.accent);
+    });
+    ['paper', 'ink', 'accent'].forEach(k => {
+      const el = $('#tk' + k.charAt(0).toUpperCase() + k.slice(1));
+      if (el) el.value = toHex(design.palette[k]);
+    });
+
+    const sec = $('#tkSelSec'), body = $('#tkSelBody');
+    if (!sec || !body) return;
+    body.textContent = '';
+    const el = selectedEl();
+    if (!el) { sec.hidden = true; return; }
+    sec.hidden = false;
+
+    const name = document.createElement('p');
+    name.className = 'tk-selname';
+    name.innerHTML = selection.kind === 'photo'
+      ? '🖼 照片 <span>· 拖动挪位置 · 双指缩放旋转 · Shift+拖 挪画面</span>'
+      : '✏️ 文字 <span>· 双击直接改 · 拖动挪位置</span>';
+    body.appendChild(name);
+
+    const tools = document.createElement('div');
+    tools.className = 'tk-row';
+    tools.appendChild(mkBtn('上移', () => reorder(1)));
+    tools.appendChild(mkBtn('下移', () => reorder(-1)));
+    tools.appendChild(mkBtn('复制', duplicateSel));
+    tools.appendChild(mkBtn('删除', removeSel));
+    body.appendChild(tools);
+
+    if (selection.kind === 'photo') buildPhotoPanel(el, body);
+    else buildTextPanel(el, body);
   }
 
-  function saveThumb(id) {
-    const tw = 360, th = 480;
-    const c = document.createElement('canvas');
-    c.width = tw; c.height = th;
-    const cx = c.getContext('2d');
-    cx.fillStyle = design.palette.paper;
-    cx.fillRect(0, 0, tw, th);
-    cx.drawImage(canvas, 0, 0, tw, th);
-    c.toBlob(b => { if (b) idbPut('thumbs', id, b).catch(() => {}); }, 'image/jpeg', 0.84);
-  }
+  function buildPhotoPanel(p, body) {
+    body.appendChild(sectionLabel('形态'));
+    body.appendChild(mkChips(MASKS, p.mask, v => {
+      snap();
+      p.mask = v;
+      if (v === 'polaroid' && !p.caption) p.caption = '';
+      render(); syncPanel(); queueDraftSave();
+    }));
 
-  function saveRecord() {
-    if (!window.__ticket) { toast('工作台数据还没准备好，刷新一下'); return; }
-    const city = (itemByKey('city') || {}).text || '未命名';
-    const date = (itemByKey('date') || {}).text || dotDate(todayStr());
-    const sub = (itemByKey('sub') || {}).text || '';
-    const noItem = itemByKey('no');
-    if (noItem && !/\d/.test(noItem.text || '')) {
-      noItem.text = 'NO.' + nextNo();
-      layerDirty = true;
-      render();
+    body.appendChild(mkRange('圆角', 0, 120, p.r ?? 14, v => {
+      p.r = v; render(); queueDraftSave();
+    }, 'px'));
+
+    body.appendChild(sectionLabel('旋转'));
+    body.appendChild(mkRange('角度', -180, 180, Math.round(p.rot || 0), v => {
+      p.rot = v; render(); queueDraftSave();
+    }, '°'));
+    const rotRow = document.createElement('div');
+    rotRow.className = 'tk-row';
+    rotRow.appendChild(mkBtn('⟲ 90°', () => { snap(); p.rot = (p.rot || 0) - 90; render(); syncPanel(); queueDraftSave(); }));
+    rotRow.appendChild(mkBtn('⟳ 90°', () => { snap(); p.rot = (p.rot || 0) + 90; render(); syncPanel(); queueDraftSave(); }));
+    rotRow.appendChild(mkBtn('摆正', () => { snap(); p.rot = 0; render(); syncPanel(); queueDraftSave(); }));
+    body.appendChild(rotRow);
+
+    body.appendChild(sectionLabel('画面'));
+    body.appendChild(mkRange('放大', 100, 300, Math.round((p.zoom || 1) * 100), v => {
+      p.zoom = v / 100; clampPan(p); render(); queueDraftSave();
+    }, '%'));
+    body.appendChild(mkChips(TONES, p.tone || 'normal', v => {
+      snap(); p.tone = v; render(); syncPanel(); queueDraftSave();
+    }));
+
+    body.appendChild(sectionLabel('样式'));
+    body.appendChild(mkRange('透明度', 25, 100, Math.round((p.alpha ?? 1) * 100), v => {
+      p.alpha = v / 100; render(); queueDraftSave();
+    }, '%'));
+    body.appendChild(mkChips([['1', '有投影'], ['0', '无投影']], p.shadow ? '1' : '0', v => {
+      snap(); p.shadow = v === '1'; render(); syncPanel(); queueDraftSave();
+    }));
+
+    const row = document.createElement('div');
+    row.className = 'tk-row';
+    row.appendChild(mkBtn('画面复位', () => { snap(); p.zoom = 1; p.ox = 0; p.oy = 0; render(); syncPanel(); queueDraftSave(); }));
+    row.appendChild(mkBtn('换这张照片', () => {
+      replaceTargetId = p.id;
+      fileEl && fileEl.click();
+    }));
+    body.appendChild(row);
+
+    if (p.mask === 'polaroid') {
+      const cap = document.createElement('input');
+      cap.type = 'text';
+      cap.className = 'tk-input';
+      cap.placeholder = '拍立得下沿的文字（可留空）';
+      cap.value = p.caption || '';
+      cap.addEventListener('input', () => { p.caption = cap.value; render(); queueDraftSave(); });
+      body.appendChild(cap);
     }
-    const list = ticketList();
-    const id = editingId || ('tk_' + Date.now().toString(36));
-    const rec = {
-      id, city, date, subtitle: sub, template: design.tpl,
-      no: (noItem || {}).text || '',
-      design: JSON.parse(JSON.stringify(design)),
-      createdAt: (list.find(r => r.id === id) || {}).createdAt || new Date().toISOString(),
-      updatedAt: new Date().toISOString()
+  }
+
+  function buildTextPanel(it, body) {
+    const input = document.createElement('textarea');
+    input.className = 'tk-input';
+    input.rows = 2;
+    input.value = it.text || '';
+    input.placeholder = '输入文字，换行会分行显示';
+    input.addEventListener('input', () => { it.text = input.value; layerDirty = true; render(); queueDraftSave(); });
+    body.appendChild(input);
+
+    body.appendChild(mkRange('字号', 10, 240, it.size, v => { it.size = v; render(); queueDraftSave(); }, 'px'));
+    body.appendChild(mkColorRow('字色', colorOf(it), v => {
+      it.colorKey = 'custom'; it.color = v; render(); queueDraftSave();
+    }));
+    body.appendChild(sectionLabel('字体'));
+    body.appendChild(mkChips([['sans', '黑体'], ['serif', '宋体'], ['mono', '等宽']], it.family || 'sans', v => {
+      it.family = v; render(); syncPanel(); queueDraftSave();
+    }));
+    body.appendChild(mkChips([['400', '细'], ['600', '中'], ['800', '粗']], String(it.weight || 500), v => {
+      it.weight = +v; render(); syncPanel(); queueDraftSave();
+    }));
+
+    body.appendChild(mkRange('字距', 0, 24, it.spacing || 0, v => { it.spacing = v; render(); queueDraftSave(); }, 'px'));
+    body.appendChild(sectionLabel('对齐'));
+    body.appendChild(mkChips([['left', '左对齐'], ['center', '居中'], ['right', '右对齐']], it.align || 'left', v => {
+      it.align = v; render(); syncPanel(); queueDraftSave();
+    }));
+
+    body.appendChild(mkRange('旋转', -180, 180, Math.round(it.rot || 0), v => { it.rot = v; render(); queueDraftSave(); }, '°'));
+    body.appendChild(mkRange('透明度', 25, 100, Math.round((it.alpha ?? 1) * 100), v => { it.alpha = v / 100; render(); queueDraftSave(); }, '%'));
+  }
+
+  function sectionLabel(t) {
+    const p = document.createElement('p');
+    p.className = 'tk-grouplabel';
+    p.textContent = t;
+    return p;
+  }
+
+  function clampPan(p) {
+    const ins = INSETS[p.mask] || INSETS.rect;
+    const info = photoOffset(p, ins, p.w - ins.l - ins.r, p.h - ins.t - ins.b);
+    if (info) { p.ox = clamp(p.ox || 0, -info.maxX, info.maxX); p.oy = clamp(p.oy || 0, -info.maxY, info.maxY); }
+  }
+
+  function reorder(dir) {
+    snap();
+    if (selection.kind === 'photo') {
+      const p = design.photos.find(x => x.id === selection.id);
+      if (!p) return;
+      const visible = design.photos.filter(x => !x.hidden).sort((a, b) => (a.z || 0) - (b.z || 0));
+      const i = visible.indexOf(p);
+      const j = clamp(i + dir, 0, visible.length - 1);
+      if (i === j) return;
+      visible.splice(i, 1);
+      visible.splice(j, 0, p);
+      visible.forEach((x, idx) => { x.z = idx; });
+    } else {
+      const i = design.items.findIndex(x => x.id === selection.id);
+      const j = clamp(i + dir, 0, design.items.length - 1);
+      if (i === j) return;
+      const [it] = design.items.splice(i, 1);
+      design.items.splice(j, 0, it);
+    }
+    render(); queueDraftSave();
+  }
+
+  function duplicateSel() {
+    snap();
+    if (selection.kind === 'photo') {
+      const p = design.photos.find(x => x.id === selection.id);
+      if (!p) return;
+      const copy = { ...p, id: uid('ph_'), x: p.x + 40, y: p.y + 40, z: (p.z || 0) + .5 };
+      design.photos.push(copy);
+      const blob = BLOBS.get(p.id);
+      const img = IMG.get(p.id);
+      if (blob) BLOBS.set(copy.id, blob);
+      if (img) IMG.set(copy.id, img);
+      if (blob) idbPut('photos', 'draft:' + copy.id, blob).catch(() => { });
+      selection = { kind: 'photo', id: copy.id };
+    } else {
+      const it = design.items.find(x => x.id === selection.id);
+      if (!it) return;
+      const copy = { ...it, id: uid('it_'), x: it.x + 30, y: it.y + 30 };
+      design.items.push(copy);
+      selection = { kind: 'text', id: copy.id };
+    }
+    render(); syncPanel(); queueDraftSave();
+    toast('已复制一份');
+  }
+
+  function removeSel() {
+    snap();
+    if (selection.kind === 'photo') {
+      const p = design.photos.find(x => x.id === selection.id);
+      if (p) p.hidden = true;
+    } else {
+      const it = design.items.find(x => x.id === selection.id);
+      if (it) it.hidden = true;
+    }
+    selection = null;
+    render(); syncPanel(); queueDraftSave();
+  }
+
+  function addText(text, size, opts) {
+    const song = size || 30;
+    const it = {
+      id: uid('it_'), k: 'extra', text: text || '新的文字',
+      x: 96, y: 660,
+      size: song, family: (opts && opts.family) || 'sans', weight: 500,
+      spacing: 0, align: 'left', colorKey: 'ink', alpha: 1, rot: 0, hidden: false
     };
-    const idx = list.findIndex(r => r.id === id);
-    if (idx >= 0) list[idx] = rec; else list.unshift(rec);
-    window.__ticket.set(list);
+    // 找一个不和照片打架的落点
+    const candidates = [[96, 1290], [96, 660], [96, 1160], [560, 660], [96, 400], [520, 400]];
+    const m = textMetrics(it);
+    const boxes = design.photos.filter(p => !p.hidden).map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
+    const free = candidates.find(([x, y]) => !boxes.some(b => x < b.x + b.w && x + m.w > b.x && y < b.y + b.h && y + m.h > b.y));
+    if (free) { it.x = free[0]; it.y = free[1]; }
 
-    if (photoBlob) idbPut('photos', id, photoBlob).catch(() => {});
-    saveThumb(id);
-    editingId = id;
+    design.items.push(it);
+    selection = { kind: 'text', id: it.id };
+    layerDirty = true;
+    render(); syncPanel(); queueDraftSave();
+    return it;
+  }
+
+  function itemByKey(k) { return design.items.find(i => i.k === k); }
+
+  /* ---------------- 版面 ---------------- */
+  const TEXT_Y_FULL = { kicker: 862, city: 900, date: 1052, sub: 1104, footer: 1208, extra: 1332 };
+  const TEXT_Y_COMPACT = { kicker: 1024, city: 1056, date: 1168, sub: 1216, footer: 1340, extra: 1276 };
+
+  function zoneOf(list) {
+    const xs = list.map(s => s.x), ys = list.map(s => s.y);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    return {
+      x, y,
+      w: Math.max(...list.map(s => s.x + s.w)) - x,
+      h: Math.max(...list.map(s => s.y + s.h)) - y
+    };
+  }
+
+  // 在模板自身的照片区域内切格子，保证永远不会压到下方文字
+  function slotPlan(n) {
+    const t = TPL[design.tpl] || TPL.retro;
+    const own = t.photos || SLOT1;
+    if (n >= 1 && n <= own.length) return own.slice(0, n);
+    const z = zoneOf(own);
+    const gap = 22;
+    if (n === 2) {
+      if (z.w / z.h > 1.15) {
+        const w = Math.round((z.w - gap) / 2);
+        return [
+          { x: z.x, y: z.y, w, h: z.h, r: 14 },
+          { x: z.x + w + gap, y: z.y, w, h: z.h, r: 14 }
+        ];
+      }
+      const h = Math.round((z.h - gap) / 2);
+      return [
+        { x: z.x, y: z.y, w: z.w, h, r: 14 },
+        { x: z.x, y: z.y + h + gap, w: z.w, h, r: 14 }
+      ];
+    }
+    if (n === 3) {
+      const bigH = Math.round((z.h - gap) * 0.6);
+      const rest = z.h - gap - bigH;
+      const w2 = Math.round((z.w - gap) / 2);
+      return [
+        { x: z.x, y: z.y, w: z.w, h: bigH, r: 14 },
+        { x: z.x, y: z.y + bigH + gap, w: w2, h: rest, r: 12 },
+        { x: z.x + w2 + gap, y: z.y + bigH + gap, w: w2, h: rest, r: 12 }
+      ];
+    }
+    const rows = Math.ceil(n / 2);
+    const w = Math.round((z.w - gap) / 2);
+    const h = Math.round((z.h - gap * (rows - 1)) / rows);
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      out.push({ x: z.x + (i % 2) * (w + gap), y: z.y + Math.floor(i / 2) * (h + gap), w, h, r: 12 });
+    }
+    return out;
+  }
+
+  function placePhotos(n) {
+    const plan = slotPlan(n);
+    const vis = design.photos.filter(p => !p.hidden).slice().sort((a, b) => (a.z || 0) - (b.z || 0));
+    const last = plan[plan.length - 1];
+    vis.forEach((p, i) => {
+      const s = plan[i] || { x: last.x + 30, y: last.y + 30, w: last.w, h: last.h, r: 12 };
+      p.x = s.x; p.y = s.y; p.w = s.w; p.h = s.h;
+      p.r = s.r ?? 14; p.rot = 0; p.z = i; p.ox = 0; p.oy = 0; p.zoom = 1;
+    });
+    layerDirty = true;
+  }
+
+  function setLayout(n) {
+    snap();
+    if (design.photos.filter(p => !p.hidden).length > n) {
+      const vis = design.photos.filter(p => !p.hidden).slice().sort((a, b) => (a.z || 0) - (b.z || 0));
+      vis.slice(n).forEach(p => { p.hidden = true; });
+    }
+    placePhotos(n);
+    render(); syncPanel(); queueDraftSave();
+    toast(n + ' 张照片的版式');
+  }
+
+  function tidy() {
+    snap();
+    const t = TPL[design.tpl] || TPL.retro;
+    const photos = design.photos.filter(p => !p.hidden);
+    const plan = slotPlan(photos.length || 1);
+    photos.forEach((p, i) => {
+      const s = plan[i] || plan[0];
+      p.x = s.x; p.y = s.y; p.w = s.w; p.h = s.h; p.r = s.r ?? 14; p.rot = s.rot || 0;
+      p.z = i; p.ox = 0; p.oy = 0;
+    });
+    t.items.forEach(src => {
+      const it = design.items.find(i => i.k === src.k);
+      if (it && !it.hidden) { it.x = src.x; it.y = src.y; it.size = src.size; it.rot = 0; }
+    });
+    layerDirty = true;
+    render(); syncPanel(); queueDraftSave();
+    toast('已按当前样式整理版面');
+  }
+
+  function applyTemplate(key) {
+    if (!TPL[key]) return;
+    snap();
+    const prev = design;
+    const next = buildDesign(key);
+    // 文字内容保留
+    prev.items.forEach(it => {
+      const t = next.items.find(n => n.k === it.k);
+      if (t && it.text) { t.text = it.text; }
+    });
+    // 用户改过配色就保留
+    const oldDef = TPL[prev.tpl] ? TPL[prev.tpl].palette : null;
+    const untouched = oldDef && ['paper', 'ink', 'accent'].every(k => prev.palette[k] === oldDef[k]);
+    if (!untouched) next.palette = { ...prev.palette };
+
+    const photos = prev.photos.filter(p => !p.hidden);
+    if (photos.length) {
+      next.photos = photos.map((p, i) => ({ ...p, z: i, ox: 0, oy: 0, mask: p.mask || 'rect' }));
+    }
+    design = next;
+    if (photos.length) placePhotos(photos.length);
+    selection = null;
+    layerDirty = true;
+    render(); syncPanel(); queueDraftSave();
+  }
+
+  /* ---------------- 保存 / 历史 ---------------- */
+  async function makeThumb() {
+    const cv = document.createElement('canvas');
+    cv.width = 360; cv.height = 480;
+    const c = cv.getContext('2d');
+    renderTo(c, 1 / 3);
+    return await new Promise(res => cv.toBlob(b => res(b), 'image/jpeg', .82));
+  }
+
+  async function saveRecord() {
+    if (!design) return;
+    const city = (itemByKey('city') || {}).text || '未命名';
+    const date = dotDate((itemByKey('date') || {}).text || todayStr());
+    const rec = {
+      id: editingRecordId || uid('tk_'),
+      city, date,
+      subtitle: (itemByKey('sub') || {}).text || '',
+      template: design.tpl,
+      no: (itemByKey('no') || {}).text || '',
+      design: JSON.parse(JSON.stringify(design)),
+      createdAt: Date.now(),
+      updatedAt: Date.now()
+    };
+    editingRecordId = rec.id;
+
+    for (const p of design.photos) {
+      const blob = BLOBS.get(p.id);
+      if (!blob) continue;
+      try {
+        await idbPut('photos', rec.id + ':' + p.id, blob);
+        await idbPut('photos', 'draft:' + p.id, blob);
+      } catch (e) { /* 忽略 */ }
+    }
+    try {
+      const thumb = await makeThumb();
+      if (thumb) await idbPut('thumbs', rec.id, thumb);
+    } catch (e) { /* 忽略 */ }
+
+    try {
+      const list = window.__ticket ? window.__ticket.get() : [];
+      const i = list.findIndex(r => r.id === rec.id);
+      if (i >= 0) list[i] = rec; else list.unshift(rec);
+      window.__ticket.set(list);
+    } catch (e) { /* 忽略 */ }
+    saveDraft();
     renderHistory();
-    toast(idx >= 0 ? '票根已更新' : '已存进「我的票根」');
+    toast('已存进「我的票根」');
   }
 
-  function download() {
-    canvas.toBlob(blob => {
-      if (!blob) { toast('导出失败，换个浏览器试试'); return; }
-      const city = ((itemByKey('city') || {}).text || '旅行').replace(/[\\/:*?"<>|]/g, '');
-      const date = ((itemByKey('date') || {}).text || todayStr()).replace(/[^\d.\-]/g, '') || 'ticket';
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `票根-${city}-${date}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-      toast('图片已开始下载');
-    }, 'image/png');
-  }
-
-  /* ---------------- 历史列表 ---------------- */
-  let urls = [];
-  async function renderHistory() {
+  function renderHistory() {
     const box = $('#ticketHistory');
     if (!box) return;
-    urls.forEach(u => URL.revokeObjectURL(u));
-    urls = [];
-    box.innerHTML = '';
-    const list = ticketList();
+    box.textContent = '';
+    const list = (window.__ticket ? window.__ticket.get() : []) || [];
     if (!list.length) {
-      const empty = document.createElement('div');
-      empty.className = 'ticket-empty';
-      empty.textContent = '还没有票根。排好版点「存进票根」，就会出现在这里。';
-      box.appendChild(empty);
+      const em = document.createElement('p');
+      em.className = 'ticket-empty';
+      em.textContent = '还没有票根，上面做一张试试';
+      box.appendChild(em);
       return;
     }
-    for (const rec of list.slice(0, 30)) {
+    list.forEach(rec => {
       const item = document.createElement('div');
       item.className = 'ticket-item';
       const im = document.createElement('img');
       im.alt = (rec.city || '旅行') + ' 票根';
       im.loading = 'lazy';
       item.appendChild(im);
-      try {
-        let blob = await idbGet('thumbs', rec.id).catch(() => null);
-        if (!blob) blob = await idbGet('photos', rec.id).catch(() => null);
-        if (blob) { const u = URL.createObjectURL(blob); urls.push(u); im.src = u; }
-      } catch (e) { /* 忽略 */ }
-
+      (async () => {
+        try {
+          const blob = await idbGet('thumbs', rec.id);
+          if (blob) im.src = URL.createObjectURL(blob);
+        } catch (e) { /* 忽略 */ }
+      })();
       const meta = document.createElement('div');
       meta.className = 'ticket-item-meta';
       const b = document.createElement('b');
@@ -946,443 +1708,303 @@
       const del = document.createElement('button');
       del.className = 'ticket-item-del';
       del.type = 'button';
-      del.textContent = '×';
       del.title = '删除';
-      del.addEventListener('click', e => {
+      del.textContent = '×';
+      del.addEventListener('click', async e => {
         e.stopPropagation();
         if (!confirm('删除这张票根？')) return;
-        const rest = ticketList().filter(r => r.id !== rec.id);
-        window.__ticket.set(rest);
-        idbDel(rec.id).catch(() => {});
-        if (editingId === rec.id) { editingId = null; }
+        const arr = window.__ticket.get();
+        const i = arr.findIndex(r => r.id === rec.id);
+        if (i >= 0) arr.splice(i, 1);
+        window.__ticket.set(arr);
+        try { await idbDel(rec.id); } catch (e2) { /* 忽略 */ }
         renderHistory();
-        toast('已删除');
       });
       item.appendChild(del);
 
       item.addEventListener('click', () => openRecord(rec));
       box.appendChild(item);
-    }
+    });
   }
 
   async function openRecord(rec) {
-    if (rec.design && rec.design.items) {
-      design = JSON.parse(JSON.stringify(rec.design));
-    } else {
-      // 兼容最早那版只存了字段的记录
-      design = buildDesign(TPL[rec.template] ? rec.template : 'retro');
-      const c = itemByKey('city'); if (c) c.text = rec.city || c.text;
-      const d = itemByKey('date'); if (d) d.text = rec.date || d.text;
-      const s = itemByKey('sub'); if (s) s.text = rec.subtitle || '';
-    }
-    editingId = rec.id;
+    snap();
+    design = migrate(rec.design);
+    editingRecordId = rec.id;
+    selection = null;
     layerDirty = true;
-    sel = null;
+    IMG.clear();
+    BLOBS.clear();
     render();
     syncPanel();
     try {
-      const blob = await idbGet('photos', rec.id);
-      if (blob) {
-        img = shrink(await decodeImage(blob));
-        photoBlob = blob;
-        render();
-      } else {
-        img = null; photoBlob = null; render();
-      }
+      await loadPhotos(rec.id + ':');
     } catch (e) { /* 没照片也能编字 */ }
-    stageEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    try { stageEl.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { /* 忽略 */ }
     toast('已载入，可以继续改');
   }
 
-  /* ---------------- 面板 ---------------- */
+  /* ---------------- 面板构建 ---------------- */
+  let fileEl = null;
+  let replaceTargetId = null;
+
   function buildPanels() {
     const tplWrap = $('#tkTemplates');
-    tplWrap.innerHTML = '';
-    Object.keys(TPL).forEach(k => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tk-tpl';
-      b.dataset.tpl = k;
-      b.innerHTML = TPL[k].name + '<small>' + TPL[k].sub + '</small>';
-      b.addEventListener('click', () => applyTemplate(k));
-      tplWrap.appendChild(b);
-    });
+    if (tplWrap && !tplWrap.childElementCount) {
+      TPL_ORDER.forEach(key => {
+        const t = TPL[key];
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tk-tpl';
+        b.dataset.tpl = key;
+        b.innerHTML = `${t.name}<small>${t.sub}</small>`;
+        b.addEventListener('click', () => applyTemplate(key));
+        tplWrap.appendChild(b);
+      });
+    }
 
     const bgWrap = $('#tkBgs');
-    bgWrap.innerHTML = '';
-    BG_LIST.forEach(bg => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tk-chip';
-      b.dataset.bg = bg.id;
-      b.textContent = bg.label;
-      b.addEventListener('click', () => { design.bg = bg.id; layerDirty = true; render(); syncPanel(); queueDraftSave(); });
-      bgWrap.appendChild(b);
-    });
+    if (bgWrap && !bgWrap.childElementCount) {
+      BGS.forEach(([val, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tk-chip';
+        b.dataset.bg = val;
+        b.textContent = label;
+        b.addEventListener('click', () => { snap(); design.bg = val; layerDirty = true; render(); syncPanel(); queueDraftSave(); });
+        bgWrap.appendChild(b);
+      });
+    }
 
     const decWrap = $('#tkDecors');
-    decWrap.innerHTML = '';
-    DECOR_LIST.forEach(d => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tk-chip';
-      b.dataset.decor = d.id;
-      b.textContent = d.label;
-      b.addEventListener('click', () => { toggleDecor(d.id); });
-      decWrap.appendChild(b);
-    });
+    if (decWrap && !decWrap.childElementCount) {
+      DECORS.forEach(([val, label]) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tk-chip';
+        b.dataset.decor = val;
+        b.textContent = label;
+        b.addEventListener('click', () => toggleDecor(val));
+        decWrap.appendChild(b);
+      });
+    }
 
     const palWrap = $('#tkPalettes');
-    palWrap.innerHTML = '';
-    PALETTES.forEach((p, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tk-swatch';
-      b.dataset.pal = String(i);
-      b.title = p.name;
-      b.style.background = `linear-gradient(135deg, ${p.palette.paper} 0 50%, ${p.palette.ink} 50% 100%)`;
-      b.addEventListener('click', () => {
-        design.palette = { ...p.palette };
-        layerDirty = true;
-        render(); syncPanel(); queueDraftSave();
+    if (palWrap && !palWrap.childElementCount) {
+      PALETTES.forEach((p, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tk-swatch';
+        b.dataset.i = i;
+        b.title = p.name;
+        b.style.background = `linear-gradient(135deg, ${p.paper} 0%, ${p.paper} 49%, ${p.accent} 51%, ${p.accent} 100%)`;
+        b.addEventListener('click', () => {
+          snap();
+          design.palette = { ...p };
+          delete design.palette.name;
+          layerDirty = true;
+          render(); syncPanel(); queueDraftSave();
+        });
+        palWrap.appendChild(b);
       });
-      palWrap.appendChild(b);
-    });
+    }
+
+    const stickerWrap = $('#tkStickers');
+    if (stickerWrap && !stickerWrap.childElementCount) {
+      STICKERS.forEach(sym => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tk-chip tk-sticker';
+        b.textContent = sym;
+        b.addEventListener('click', () => {
+          addText(sym, 96);
+          toast('贴纸已放上票面，拖到喜欢的位置');
+        });
+        stickerWrap.appendChild(b);
+      });
+    }
   }
 
   function toggleDecor(id) {
-    if (id === 'holes') {
-      const order = ['', 'edge', 'film'];
-      const cur = TPL[design.tpl].decor.holes || '';
-      const i = order.indexOf(cur);
-      // 依次在 关闭 / 邮票齿孔 / 胶片齿孔 之间轮换
-      design._holesCycle = ((design._holesCycle || 0) + 1) % 3;
-      const next = ['', 'edge', 'film'][design._holesCycle];
-      TPL[design.tpl].decor.holes = next;
-      design.holesOn = !!next;
-      layerDirty = true;
-      render(); syncPanel(); queueDraftSave();
-      return;
-    }
-    if (id === 'frame') {
-      const cur = TPL[design.tpl].decor.frame || 0;
-      TPL[design.tpl].decor.frame = cur === 0 ? 2 : 0;
-      design.decor.frame = TPL[design.tpl].decor.frame;
-      layerDirty = true;
-      render(); syncPanel(); queueDraftSave();
-      return;
-    }
+    snap();
+    const d = design.decor;
     if (id === 'tear') {
-      const cur = TPL[design.tpl].decor.tear;
-      if (!cur) { toast('这套样式没有撕口设计'); return; }
-      design.decor.tear = !design.decor.tear;
-    } else {
-      design.decor[id] = !design.decor[id];
+      const next = d.tear === 'h' ? 'v' : d.tear === 'v' ? null : 'h';
+      d.tear = next;
+      if (next === 'h') { d.tearY = 1150; }
+      if (next === 'v') { d.tearX = 744; d.tearY = 0; }
+      toast(next ? (next === 'h' ? '横撕口' : '竖撕口') : '去掉撕口');
+    } else if (id === 'barcode') {
+      d.barcode = d.barcode ? null : { x: 620, y: 1226, w: 352, h: 104 };
+    } else if (id === 'stamp') {
+      d.stamp = d.stamp ? null : { x: 330, y: 1302, r: 70 };
+    } else if (id === 'grain') {
+      d.grain = !d.grain;
+    } else if (id === 'frame') {
+      d.frame = (d.frame || 0) >= 2 ? 0 : (d.frame || 0) + 1;
+    } else if (id === 'holes') {
+      d.holes = d.holes === 'edge' ? 'film' : d.holes === 'film' ? '' : 'edge';
+      toast(d.holes === 'edge' ? '邮票齿孔' : d.holes === 'film' ? '胶片齿孔' : '去掉了齿孔');
     }
     layerDirty = true;
     render(); syncPanel(); queueDraftSave();
   }
 
-  function applyTemplate(k) {
-    const t = TPL[k];
-    const prevItems = design ? design.items : [];
-    const keep = {};
-    prevItems.forEach(it => { if (it.text) keep[it.k] = it.text; });
-    const fresh = buildDesign(k);
-    fresh.items.forEach(it => {
-      if (keep[it.k] != null && keep[it.k] !== '') it.text = keep[it.k];
-    });
-    if (design) {
-      // 用户自己调过颜色就保留，没调过就用新样式自带的配色
-      const oldDef = TPL[design.tpl] ? TPL[design.tpl].palette : null;
-      const untouched = oldDef && ['paper', 'ink', 'accent'].every(k2 => design.palette[k2] === oldDef[k2]);
-      if (!untouched) fresh.palette = { ...design.palette };
-      fresh.photo.zoom = design.photo.zoom;
-      fresh.photo.ox = design.photo.ox;
-      fresh.photo.oy = design.photo.oy;
-      fresh.photo.hidden = design.photo.hidden;
-    }
-    design = fresh;
-    design._holesCycle = ['', 'edge', 'film'].indexOf(t.decor.holes || '');
-    if (design._holesCycle < 0) design._holesCycle = 0;
-    sel = null;
-    layerDirty = true;
-    render();
-    syncPanel();
-    queueDraftSave();
+  function pickPaletteFromPhoto() {
+    const p = design.photos.find(x => !x.hidden && IMG.has(x.id));
+    if (!p) { toast('先放一张照片'); return; }
+    try {
+      const cv = document.createElement('canvas');
+      cv.width = 40; cv.height = 40;
+      const c = cv.getContext('2d');
+      c.drawImage(IMG.get(p.id), 0, 0, 40, 40);
+      const d = c.getImageData(0, 0, 40, 40).data;
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let i = 0; i < d.length; i += 16) { r += d[i]; g += d[i + 1]; b += d[i + 2]; n++; }
+      r = Math.round(r / n); g = Math.round(g / n); b = Math.round(b / n);
+      const hex = '#' + [r, g, b].map(v => v.toString(16).padStart(2, '0')).join('');
+      snap();
+      design.palette.accent = hex;
+      design.palette.sub = rgba(hex, 1);
+      layerDirty = true;
+      render(); syncPanel(); queueDraftSave();
+      toast('已把照片主色用作点缀色');
+    } catch (e) { toast('这张图读不到颜色，换一张试试'); }
   }
 
-  function syncPanel() {
-    $$('#tkTemplates .tk-tpl').forEach(b => b.classList.toggle('is-on', b.dataset.tpl === design.tpl));
-    $$('#tkBgs .tk-chip').forEach(b => b.classList.toggle('is-on', b.dataset.bg === design.bg));
-    $$('#tkDecors .tk-chip').forEach(b => {
-      const id = b.dataset.decor;
-      let on = false;
-      if (id === 'holes') on = !!TPL[design.tpl].decor.holes;
-      else if (id === 'frame') on = !!TPL[design.tpl].decor.frame;
-      else on = !!design.decor[id];
-      b.classList.toggle('is-on', on);
-    });
-    const pal = $('#tkPaper'); if (pal) pal.value = design.palette.paper;
-    const ink = $('#tkInk'); if (ink) ink.value = design.palette.ink;
-    const acc = $('#tkAccent'); if (acc) acc.value = design.palette.accent;
-    $$('#tkPalettes .tk-swatch').forEach(b => {
-      const p = PALETTES[+b.dataset.pal].palette;
-      b.classList.toggle('is-on', p.paper === design.palette.paper && p.accent === design.palette.accent);
-    });
-    syncSelPanel();
-  }
-
-  function syncSelPanel() {
-    const sec = $('#tkSelSec');
-    const body = $('#tkSelBody');
-    if (!sec || !body) return;
-    if (!sel) { sec.hidden = true; body.innerHTML = ''; return; }
-    sec.hidden = false;
-    body.innerHTML = '';
-
-    const name = document.createElement('p');
-    name.className = 'tk-selname';
-
-    if (sel === 'photo') {
-      name.innerHTML = '🖼 照片 <span>· 拖动挪位置，Shift+拖动挪画面，滚轮缩放</span>';
-      body.appendChild(name);
-
-      const zoom = mkRange('缩放', 100, 400, Math.round((design.photo.zoom || 1) * 100), v => {
-        design.photo.zoom = v / 100; clampPhoto(design.photo); render(); queueDraftSave();
-      }, '%');
-      body.appendChild(zoom);
-
-      const rad = mkRange('圆角', 0, 80, design.photo.r || 0, v => {
-        design.photo.r = v; render(); queueDraftSave();
-      }, 'px');
-      body.appendChild(rad);
-
-      const row = document.createElement('div');
-      row.className = 'tk-row';
-      row.style.marginTop = '10px';
-      const reset = mkBtn('照片复位', () => {
-        design.photo.zoom = 1; design.photo.ox = 0; design.photo.oy = 0; render(); syncSelPanel(); queueDraftSave();
-      });
-      const rep = mkBtn('重新上传', () => $('#tkFile').click());
-      row.appendChild(reset); row.appendChild(rep);
-      body.appendChild(row);
-      return;
-    }
-
-    const it = getItem(sel);
-    if (!it) { sec.hidden = true; return; }
-    name.innerHTML = '✏️ ' + (LABEL[it.k] || '文字') + ' <span>· 双击可直接改字</span>';
-    body.appendChild(name);
-
-    const txt = document.createElement('input');
-    txt.type = 'text';
-    txt.value = it.text || '';
-    txt.placeholder = '输入文字…';
-    txt.style.cssText = 'width:100%;padding:8px 10px;font-size:13px;border:1px solid rgba(61,40,23,.14);border-radius:8px;background:var(--bg-soft);color:var(--text);font-family:inherit;';
-    txt.addEventListener('input', () => { it.text = txt.value; render(); queueDraftSave(); });
-    body.appendChild(txt);
-
-    body.appendChild(mkRange('字号', 10, 200, it.size, v => { it.size = v; render(); queueDraftSave(); }, 'px'));
-
-    const colorRow = document.createElement('div');
-    colorRow.className = 'tk-field';
-    const lab = document.createElement('span');
-    lab.textContent = '字色';
-    const ci = document.createElement('input');
-    ci.type = 'color';
-    ci.value = toHex(colorOf(it));
-    ci.style.cssText = 'width:32px;height:24px;padding:0;border:1px solid rgba(61,40,23,.15);border-radius:5px;background:none;cursor:pointer;';
-    ci.addEventListener('input', () => { it.colorKey = 'custom'; it.color = ci.value; render(); queueDraftSave(); });
-    colorRow.appendChild(lab); colorRow.appendChild(ci);
-    body.appendChild(colorRow);
-
-    const famRow = document.createElement('div');
-    famRow.className = 'tk-chips';
-    famRow.style.marginTop = '8px';
-    [['sans', '黑体'], ['serif', '宋体'], ['mono', '等宽']].forEach(([f, label]) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'tk-chip' + (it.family === f ? ' is-on' : '');
-      b.textContent = label;
-      b.addEventListener('click', () => { it.family = f; render(); syncSelPanel(); queueDraftSave(); });
-      famRow.appendChild(b);
-    });
-    body.appendChild(famRow);
-
-    const row2 = document.createElement('div');
-    row2.className = 'tk-row';
-    row2.style.marginTop = '10px';
-    row2.appendChild(mkBtn('删除这行', () => {
-      it.hidden = true;
-      sel = null;
-      render(); syncSelPanel(); queueDraftSave();
-    }));
-    row2.appendChild(mkBtn('重置字号', () => {
-      const base = TPL[design.tpl].items.find(x => x.k === it.k);
-      if (base) it.size = base.size;
-      render(); syncSelPanel();
-    }));
-    body.appendChild(row2);
-  }
-
-  function toHex(c) {
-    if (!c) return '#000000';
-    if (c[0] === '#') return c.length === 4 ? '#' + c.slice(1).split('').map(x => x + x).join('') : c;
-    const m = c.match(/\d+/g);
-    if (!m) return '#000000';
-    return '#' + m.slice(0, 3).map(n => (+n).toString(16).padStart(2, '0')).join('');
-  }
-
-  function mkRange(label, min, max, val, cb, unit) {
-    const wrap = document.createElement('label');
-    wrap.className = 'tk-field';
-    const span = document.createElement('span');
-    span.textContent = label;
-    const inp = document.createElement('input');
-    inp.type = 'range';
-    inp.min = min; inp.max = max; inp.value = val;
-    const out = document.createElement('output');
-    out.textContent = val + (unit || '');
-    inp.addEventListener('input', () => {
-      const v = +inp.value;
-      out.textContent = v + (unit || '');
-      cb(v);
-    });
-    wrap.appendChild(span); wrap.appendChild(inp); wrap.appendChild(out);
-    return wrap;
-  }
-
-  function mkBtn(text, fn) {
-    const b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'btn btn-ghost';
-    b.textContent = text;
-    b.addEventListener('click', fn);
-    return b;
-  }
-
-  /* ---------------- 初始化 ---------------- */
+  /* ---------------- 绑定 ---------------- */
   function bindOnce() {
+    fileEl = $('#tkFile');
+
     canvas.addEventListener('pointerdown', onDown);
     canvas.addEventListener('pointermove', onMove);
     canvas.addEventListener('pointerup', onUp);
     canvas.addEventListener('pointercancel', onUp);
     canvas.addEventListener('wheel', onWheel, { passive: false });
     canvas.addEventListener('dblclick', onDblClick);
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
 
-    inlineEl.addEventListener('blur', commitInline);
-    inlineEl.addEventListener('keydown', e => {
-      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); commitInline(); }
-      if (e.key === 'Escape') { inlineEl.hidden = true; inlineEl.style.display = 'none'; }
-    });
-
-    $('#tkUpload').addEventListener('click', () => $('#tkFile').click());
-    $('#tkFile').addEventListener('change', e => {
-      const f = e.target.files && e.target.files[0];
-      useFile(f);
-      e.target.value = '';
-    });
-    $('#tkSave').addEventListener('click', saveRecord);
-    $('#tkDownload').addEventListener('click', download);
-
-    stageEl.addEventListener('dragover', e => { e.preventDefault(); });
+    stageEl.addEventListener('dragover', e => { e.preventDefault(); stageEl.classList.add('is-drop'); });
+    stageEl.addEventListener('dragleave', () => stageEl.classList.remove('is-drop'));
     stageEl.addEventListener('drop', e => {
       e.preventDefault();
-      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      useFile(f);
+      stageEl.classList.remove('is-drop');
+      if (e.dataTransfer && e.dataTransfer.files) useFiles(e.dataTransfer.files, null);
     });
 
-    ['#tkPaper', '#tkInk', '#tkAccent'].forEach((sel2, i) => {
-      const el = $(sel2);
-      if (!el) return;
-      el.addEventListener('input', () => {
-        const key = ['paper', 'ink', 'accent'][i];
-        design.palette[key] = el.value;
-        layerDirty = true;
-        render(); syncPanel(); queueDraftSave();
+    if (inlineEl) {
+      inlineEl.addEventListener('input', () => {
+        const it = design.items.find(i => i.id === editingId);
+        if (it) { it.text = inlineEl.value; layoutInline(); layerDirty = true; }
       });
-    });
+      inlineEl.addEventListener('blur', () => { setTimeout(() => { if (document.activeElement !== inlineEl) commitInline(); }, 120); });
+      inlineEl.addEventListener('keydown', e => {
+        if (e.key === 'Escape') { e.preventDefault(); commitInline(); }
+        if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); commitInline(); }
+      });
+    }
+    const ok = $('#tkInlineOk');
+    if (ok) ok.addEventListener('click', commitInline);
 
-    function addExtra(text, size) {
-      const it = {
-        id: uid(), k: 'extra', text: text,
-        x: 96 + Math.round(Math.random() * 120), y: 520 + Math.round(Math.random() * 160),
-        size: size || 30, family: 'sans', weight: 500,
-        colorKey: 'ink', alpha: 1, rot: 0
-      };
-      design.items.push(it);
-      sel = it.id;
-      render(); syncSelPanel(); queueDraftSave();
-      return it;
+    if (fileEl) {
+      fileEl.addEventListener('change', () => {
+        const files = fileEl.files;
+        if (files && files.length) useFiles(files, replaceTargetId);
+        replaceTargetId = null;
+        fileEl.value = '';
+      });
     }
 
-    // 贴纸素材：点一下直接落到票面上，再拖到想要的位置
-    const STICKERS = ['✈️', '🗺️', '📍', '⭐', '❤️', '🎫', '🌅', '⛰️', '🌊', '☕', '📷', '🧳'];
-    const stickerSec = $('#tkDecors').closest('.tk-sec');
-    if (stickerSec && !$('#tkStickers')) {
-      const h = document.createElement('h4');
-      h.textContent = '贴纸';
-      h.style.marginTop = '14px';
-      const wrap = document.createElement('div');
-      wrap.className = 'tk-chips';
-      wrap.id = 'tkStickers';
-      STICKERS.forEach(sym => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'tk-chip';
-        b.style.fontSize = '16px';
-        b.textContent = sym;
-        b.addEventListener('click', () => { addExtra(sym, 96); toast('贴纸已放上票面，拖到喜欢的位置'); });
-        wrap.appendChild(b);
-      });
-      stickerSec.appendChild(h);
-      stickerSec.appendChild(wrap);
-    }
+    const upload = $('#tkUpload');
+    if (upload) upload.addEventListener('click', () => { replaceTargetId = null; fileEl && fileEl.click(); });
+    const addPhoto = $('#tkAddPhoto');
+    if (addPhoto) addPhoto.addEventListener('click', () => { replaceTargetId = null; fileEl && fileEl.click(); });
 
-    $('#tkAddText').addEventListener('click', () => {
-      const it = addExtra('新的文字', 30);
+    const addTextBtn = $('#tkAddText');
+    if (addTextBtn) addTextBtn.addEventListener('click', () => {
+      const it = addText('新的文字', 30);
       startInline(it);
     });
 
-    $('#tkDelSel').addEventListener('click', () => {
-      if (!sel) { toast('先在画面上点一个元素'); return; }
-      if (sel === 'photo') {
-        design.photo.hidden = true;
-        sel = null;
-      } else {
-        const it = getItem(sel);
-        if (it) it.hidden = true;
-        sel = null;
-      }
-      render(); syncSelPanel(); queueDraftSave();
+    const delSel = $('#tkDelSel');
+    if (delSel) delSel.addEventListener('click', () => { if (!selection) { toast('先在画面上点一个元素'); return; } removeSel(); });
+
+    const tidyBtn = $('#tkTidy');
+    if (tidyBtn) tidyBtn.addEventListener('click', tidy);
+    const undoTn = $('#tkUndo');
+    if (undoTn) undoTn.addEventListener('click', undo);
+    const pick = $('#tkPickColor');
+    if (pick) pick.addEventListener('click', pickPaletteFromPhoto);
+
+    $$('.tk-layouts .tk-chip').forEach(b => {
+      b.addEventListener('click', () => setLayout(+b.dataset.n));
+    });
+
+    ['paper', 'ink', 'accent'].forEach(k => {
+      const el = $('#tk' + k.charAt(0).toUpperCase() + k.slice(1));
+      if (!el) return;
+      el.addEventListener('input', () => {
+        design.palette[k] = el.value;
+        layerDirty = true;
+        render();
+        queueDraftSave();
+      });
+    });
+
+    const save = $('#tkSave');
+    if (save) save.addEventListener('click', saveRecord);
+
+    const dl = $('#tkDownload');
+    if (dl) dl.addEventListener('click', () => {
+      if (layerDirty) paintBase();
+      canvas.toBlob(blob => {
+        if (!blob) { toast('导出失败，换一张照片再试'); return; }
+        const a = document.createElement('a');
+        const city = (itemByKey('city') || {}).text || '旅行';
+        a.download = `票根-${city}-${dotDate((itemByKey('date') || {}).text || todayStr())}.png`;
+        a.href = URL.createObjectURL(blob);
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+        toast('图片已开始下载');
+      }, 'image/png');
     });
 
     window.addEventListener('keydown', e => {
-      if (!sel || (inlineEl && !inlineEl.hidden)) return;
       const tag = (document.activeElement || {}).tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      const step = e.shiftKey ? 10 : 2;
-      const target = sel === 'photo' ? design.photo : getItem(sel);
-      if (!target) return;
-      if (e.key === 'ArrowLeft') { target.x -= step; render(); e.preventDefault(); }
-      else if (e.key === 'ArrowRight') { target.x += step; render(); e.preventDefault(); }
-      else if (e.key === 'ArrowUp') { target.y -= step; render(); e.preventDefault(); }
-      else if (e.key === 'ArrowDown') { target.y += step; render(); e.preventDefault(); }
-      else if (e.key === 'Delete' || e.key === 'Backspace') {
-        if (sel === 'photo') design.photo.hidden = true;
-        else { const it = getItem(sel); if (it) it.hidden = true; }
-        sel = null; render(); syncSelPanel(); queueDraftSave(); e.preventDefault();
+      if (!selection) {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
+        return;
       }
-      queueDraftSave();
+      const el = selectedEl();
+      if (!el) return;
+      const step = e.shiftKey ? 10 : 2;
+      if (e.key === 'ArrowLeft') { el.x -= step; render(); e.preventDefault(); }
+      else if (e.key === 'ArrowRight') { el.x += step; render(); e.preventDefault(); }
+      else if (e.key === 'ArrowUp') { el.y -= step; render(); e.preventDefault(); }
+      else if (e.key === 'ArrowDown') { el.y += step; render(); e.preventDefault(); }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { removeSel(); e.preventDefault(); }
+      else if (e.key === 'Escape') { selection = null; render(); syncPanel(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'd') { duplicateSel(); e.preventDefault(); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { undo(); e.preventDefault(); }
+    });
+
+    window.addEventListener('resize', () => {
+      if (editingId) {
+        const it = design.items.find(i => i.id === editingId);
+        if (it) startInline(it);
+      }
     });
   }
 
+  /* ---------------- 初始化 ---------------- */
   async function init() {
     stageEl = $('#tkStage');
     canvas = $('#tkCanvas');
+    inlineWrap = $('#tkInlineWrap');
     inlineEl = $('#tkInline');
     if (!stageEl || !canvas) return;
+
     canvas.width = W;
     canvas.height = H;
     ctx = canvas.getContext('2d');
@@ -1391,13 +2013,12 @@
     layer.height = H;
     layerCtx = layer.getContext('2d');
 
-    // 恢复上次没保存的草稿
     let restored = false;
     try {
       const raw = localStorage.getItem(userKey());
       if (raw) {
         const d = JSON.parse(raw);
-        if (d && d.items && d.items.length) { design = d; restored = true; }
+        if (d && Array.isArray(d.items)) { design = migrate(d); restored = true; }
       }
     } catch (e) { /* 忽略 */ }
 
@@ -1411,15 +2032,23 @@
     renderHistory();
 
     if (restored) {
-      try {
-        const blob = await idbGet('photos', 'draft');
-        if (blob) { img = shrink(await decodeImage(blob)); photoBlob = blob; render(); }
-      } catch (e) { /* 忽略 */ }
+      try { await loadPhotos('draft:'); } catch (e) { /* 忽略 */ }
     }
 
+
     window.__ticketView = () => { renderHistory(); render(); syncPanel(); };
+    window.__ticketDebug = () => ({
+      tpl: design.tpl,
+      photos: design.photos.map(p => ({ id: p.id, x: p.x, y: p.y, w: p.w, h: p.h, hasImg: IMG.has(p.id), hasBlob: BLOBS.has(p.id) })),
+      items: design.items.length,
+      selection
+    });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  try {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => init().catch(err => { document.title = 'TK_ERR ' + err.message; }));
+    else init().catch(err => { document.title = 'TK_ERR ' + err.message; });
+  } catch (err) {
+    document.title = 'TK_ERR ' + err.message;
+  }
 })();

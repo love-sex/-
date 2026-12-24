@@ -36,7 +36,7 @@
     <link rel="preload" as="image" href="assets/login/card-1.webp" fetchpriority="high">
 
     <!-- 原本 8 个样式表已由 tools/build-css.js 合并为 1 个（层叠顺序完全不变） -->
-    <link rel="stylesheet" href="styles.css?v=20261225b">
+    <link rel="stylesheet" href="styles.css?v=20261225h">
 
     <script type="application/ld+json">
     {
@@ -789,29 +789,48 @@
                     </div>
 
                     <div class="tk-editor">
-                        <div class="tk-stage-card">
-                            <div class="tk-stage" id="tkStage">
-                                <canvas id="tkCanvas" width="1080" height="1440" aria-label="票根编辑画布"></canvas>
-                                <textarea class="tk-inline" id="tkInline" hidden></textarea>
+                        <div class="tk-stage-col">
+                            <div class="tk-stage-card">
+                                <div class="tk-toolbar tk-toolbar-top">
+                                    <button type="button" id="tkAddPhoto">＋ 照片</button>
+                                    <button type="button" id="tkAddText">＋ 文字</button>
+                                    <button type="button" id="tkTidy">整理版面</button>
+                                    <button type="button" id="tkUndo">撤销</button>
+                                    <span class="tk-toolbar-gap"></span>
+                                    <button type="button" id="tkSave" class="is-primary">存进票根</button>
+                                    <button type="button" id="tkDownload" class="is-gold">保存图片</button>
+                                </div>
+                                <div class="tk-stage" id="tkStage">
+                                    <canvas id="tkCanvas" width="1080" height="1440" aria-label="票根编辑画布"></canvas>
+                                    <div class="tk-inline-wrap" id="tkInlineWrap" hidden>
+                                        <textarea class="tk-inline" id="tkInline" rows="1" spellcheck="false"></textarea>
+                                        <button type="button" class="tk-inline-ok" id="tkInlineOk">完成</button>
+                                    </div>
+                                </div>
+                                <p class="tk-hint">点画面上任何元素即可选中：拖动挪位置、拖右下小圆点改大小、拖上方 ⟳ 旋转；手机可以双指缩放旋转；双击文字直接改。</p>
+                                <input type="file" id="tkFile" accept="image/*" multiple hidden>
                             </div>
-                            <p class="tk-hint">拖照片/文字挪位置 · 拖右下角小圆点改大小 · Shift+拖照片挪画面 · 双击文字直接改 · 选中照片后滚轮缩放</p>
-                            <div class="tk-actions">
-                                <button type="button" class="btn btn-ghost" id="tkUpload">上传照片</button>
-                                <button type="button" class="btn btn-primary" id="tkSave">存进票根</button>
-                                <button type="button" class="btn btn-gold" id="tkDownload">保存图片</button>
-                            </div>
-                            <input type="file" id="tkFile" accept="image/*" hidden>
                         </div>
 
                         <div class="tk-panel">
                             <section class="tk-sec">
-                                <h4>样式库</h4>
-                                <div class="tk-templates" id="tkTemplates"></div>
+                                <h4>版式</h4>
+                                <div class="tk-layouts">
+                                    <button type="button" class="tk-chip" data-n="1">单图</button>
+                                    <button type="button" class="tk-chip" data-n="2">双图</button>
+                                    <button type="button" class="tk-chip" data-n="3">三图</button>
+                                    <button type="button" class="tk-chip" data-n="4">四格拼贴</button>
+                                </div>
                             </section>
 
                             <section class="tk-sec" id="tkSelSec" hidden>
                                 <h4>选中的元素</h4>
                                 <div id="tkSelBody"></div>
+                            </section>
+
+                            <section class="tk-sec">
+                                <h4>样式库</h4>
+                                <div class="tk-templates" id="tkTemplates"></div>
                             </section>
 
                             <section class="tk-sec">
@@ -822,6 +841,9 @@
                                     <label>点缀 <input type="color" id="tkAccent" value="#a8833a"></label>
                                 </div>
                                 <div class="tk-presets" id="tkPalettes"></div>
+                                <div class="tk-row">
+                                    <button type="button" class="tk-mini" id="tkPickColor">用照片主色</button>
+                                </div>
                             </section>
 
                             <section class="tk-sec">
@@ -832,10 +854,8 @@
                             <section class="tk-sec">
                                 <h4>装饰</h4>
                                 <div class="tk-chips" id="tkDecors"></div>
-                                <div class="tk-row" style="margin-top:10px;">
-                                    <button type="button" class="btn btn-ghost" id="tkAddText">＋ 加一行文字</button>
-                                    <button type="button" class="btn btn-ghost" id="tkDelSel">删除选中</button>
-                                </div>
+                                <h4 style="margin-top:14px;">贴纸</h4>
+                                <div class="tk-chips" id="tkStickers"></div>
                                 <p class="tk-tip">照片只在你自己的设备上处理，不会上传；设计稿会默认为你留在本机。</p>
                             </section>
                         </div>
@@ -1674,7 +1694,7 @@ PORTFOLIO</p>
     <script defer src="script-game.js?v=20261224a"></script>
     <script defer src="script.js?v=20261224a"></script>
     <script defer src="workbench.js?v=20261225a"></script>
-    <script defer src="ticket.js?v=20261225e"></script>
+    <script defer src="ticket.js?v=20261226c"></script>
     <script defer src="matting.js?v=20261224a"></script>
     <script defer src="personality.js?v=20261224a"></script>
     <script defer src="portfolio.js?v=20261224a"></script>
