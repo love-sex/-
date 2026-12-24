@@ -36,7 +36,7 @@
     <link rel="preload" as="image" href="assets/login/card-1.webp" fetchpriority="high">
 
     <!-- 原本 8 个样式表已由 tools/build-css.js 合并为 1 个（层叠顺序完全不变） -->
-    <link rel="stylesheet" href="styles.css?v=20261225a">
+    <link rel="stylesheet" href="styles.css?v=20261225b">
 
     <script type="application/ld+json">
     {
@@ -788,50 +788,56 @@
                         <h2 class="page-title">🎫 旅行票根</h2>
                     </div>
 
-                    <div id="ticketApp">
-                        <div class="card">
-                            <p class="ticket-step">1 · 选照片</p>
-                            <label class="ticket-drop" id="ticketDrop" for="ticketFile">
-                                <span class="ticket-drop-icon">🖼</span>
-                                <span class="ticket-drop-text"><b>点这里选一张旅行照</b><br>也可以直接把照片拖进来</span>
-                                <input type="file" id="ticketFile" accept="image/*">
-                            </label>
-                            <div class="ticket-photo-name" id="ticketPhotoName">还没有选照片</div>
-
-                            <p class="ticket-step">2 · 填信息</p>
-                            <div class="ticket-fields">
-                                <div class="ticket-field">
-                                    <label for="ticketCity">城市</label>
-                                    <input type="text" id="ticketCity" placeholder="京都 / KYOTO" maxlength="14" autocomplete="off">
-                                </div>
-                                <div class="ticket-field">
-                                    <label for="ticketDate">日期</label>
-                                    <input type="date" id="ticketDate">
-                                </div>
-                                <div class="ticket-field is-wide">
-                                    <label for="ticketSub">一句话（可不填）</label>
-                                    <input type="text" id="ticketSub" placeholder="一个人的秋天，走了 18000 步" maxlength="24" autocomplete="off">
-                                </div>
+                    <div class="tk-editor">
+                        <div class="tk-stage-card">
+                            <div class="tk-stage" id="tkStage">
+                                <canvas id="tkCanvas" width="1080" height="1440" aria-label="票根编辑画布"></canvas>
+                                <textarea class="tk-inline" id="tkInline" hidden></textarea>
                             </div>
-
-                            <p class="ticket-step">3 · 选样式</p>
-                            <div class="ticket-themes" id="ticketThemes">
-                                <button type="button" class="ticket-theme is-active" data-theme="retro" aria-pressed="true">🎫 车票<small>米色纸质 · 撕口存根</small></button>
-                                <button type="button" class="ticket-theme" data-theme="board" aria-pressed="false">✈️ 登机牌<small>深墨底 · 竖撕口</small></button>
-                                <button type="button" class="ticket-theme" data-theme="admit" aria-pressed="false">🎟 门票<small>深棕金框 · ADMIT ONE</small></button>
+                            <p class="tk-hint">拖照片/文字挪位置 · 拖右下角小圆点改大小 · Shift+拖照片挪画面 · 双击文字直接改 · 选中照片后滚轮缩放</p>
+                            <div class="tk-actions">
+                                <button type="button" class="btn btn-ghost" id="tkUpload">上传照片</button>
+                                <button type="button" class="btn btn-primary" id="tkSave">存进票根</button>
+                                <button type="button" class="btn btn-gold" id="tkDownload">保存图片</button>
                             </div>
-
-                            <div class="ticket-actions" style="margin-top:16px;">
-                                <button type="button" class="btn btn-primary btn-block" id="ticketMake">🎫 生成票根</button>
-                            </div>
+                            <input type="file" id="tkFile" accept="image/*" hidden>
                         </div>
 
-                        <div class="card ticket-preview-card">
-                            <canvas id="ticketCanvas" width="1080" height="1440" aria-label="票根预览"></canvas>
-                            <div class="ticket-actions">
-                                <button type="button" class="btn btn-gold" id="ticketDownload">💾 保存图片</button>
-                            </div>
-                            <p class="ticket-tip">3:4 · 1080×1440，适合朋友圈／小红书<br>照片只在你自己的设备上处理，不会上传</p>
+                        <div class="tk-panel">
+                            <section class="tk-sec">
+                                <h4>样式库</h4>
+                                <div class="tk-templates" id="tkTemplates"></div>
+                            </section>
+
+                            <section class="tk-sec" id="tkSelSec" hidden>
+                                <h4>选中的元素</h4>
+                                <div id="tkSelBody"></div>
+                            </section>
+
+                            <section class="tk-sec">
+                                <h4>配色</h4>
+                                <div class="tk-colors">
+                                    <label>纸 <input type="color" id="tkPaper" value="#f6efe1"></label>
+                                    <label>墨 <input type="color" id="tkInk" value="#2d1f15"></label>
+                                    <label>点缀 <input type="color" id="tkAccent" value="#a8833a"></label>
+                                </div>
+                                <div class="tk-presets" id="tkPalettes"></div>
+                            </section>
+
+                            <section class="tk-sec">
+                                <h4>背景</h4>
+                                <div class="tk-chips" id="tkBgs"></div>
+                            </section>
+
+                            <section class="tk-sec">
+                                <h4>装饰</h4>
+                                <div class="tk-chips" id="tkDecors"></div>
+                                <div class="tk-row" style="margin-top:10px;">
+                                    <button type="button" class="btn btn-ghost" id="tkAddText">＋ 加一行文字</button>
+                                    <button type="button" class="btn btn-ghost" id="tkDelSel">删除选中</button>
+                                </div>
+                                <p class="tk-tip">照片只在你自己的设备上处理，不会上传；设计稿会默认为你留在本机。</p>
+                            </section>
                         </div>
                     </div>
 
@@ -841,7 +847,6 @@
                     </div>
                 </div>
             </section>
-
             <!-- ============ 抠图 ============ -->
             <section class="view" data-view="matting" style="display:none;">
                 <div class="view-content">
@@ -1669,7 +1674,7 @@ PORTFOLIO</p>
     <script defer src="script-game.js?v=20261224a"></script>
     <script defer src="script.js?v=20261224a"></script>
     <script defer src="workbench.js?v=20261225a"></script>
-    <script defer src="ticket.js?v=20261225b"></script>
+    <script defer src="ticket.js?v=20261225e"></script>
     <script defer src="matting.js?v=20261224a"></script>
     <script defer src="personality.js?v=20261224a"></script>
     <script defer src="portfolio.js?v=20261224a"></script>
