@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+
+# 抠图引擎的模型权重（几十 MB），抓了也没用
+Disallow: /assets/matting/
+
+Sitemap: https://ccgcct.com/sitemap.xml

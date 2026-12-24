@@ -2,28 +2,56 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta http-equiv="Cache-Control" content="no-store">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>想想工作台 · 个人AI工作台</title>
+    <meta name="description" content="想想工作台是一个跑在浏览器里的个人 AI 工作台：待办清单、运动打卡、记账、学习笔记、AI 抠图（一键去背景）与灵魂角色测试，数据默认只保存在你自己的设备上。">
+    <meta name="keywords" content="想想工作台,个人工作台,AI工作台,待办清单,运动打卡,记账,学习笔记,抠图,一键去背景">
+    <meta name="author" content="A.CRE">
+    <link rel="canonical" href="https://ccgcct.com/">
+    <meta name="robots" content="index,follow">
+
+    <!-- 分享卡片：微信 / 飞书 / X 抓取的第一屏信息 -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="zh_CN">
+    <meta property="og:site_name" content="想想工作台">
+    <meta property="og:title" content="想想工作台 · 个人AI工作台">
+    <meta property="og:description" content="待办、打卡、记账、学习笔记、AI 抠图，一个浏览器里就能跑完的个人工作台，数据保存在本地。">
+    <meta property="og:url" content="https://ccgcct.com/">
+    <meta property="og:image" content="https://ccgcct.com/assets/og/og-cover.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="想想工作台 · 个人AI工作台">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="想想工作台 · 个人AI工作台">
+    <meta name="twitter:description" content="待办、打卡、记账、学习笔记、AI 抠图，一个浏览器里就能跑完的个人工作台。">
+    <meta name="twitter:image" content="https://ccgcct.com/assets/og/og-cover.jpg">
+
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="想想工作台">
     <meta name="theme-color" content="#3d2817">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8C%BE%3C/text%3E%3C/svg%3E">
-    <title>想想工作台 · 个人AI工作台</title>
-    <!-- Auth 页样式 -->
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="style-game.css?v=20261125a">
-    <link rel="stylesheet" href="style-portfolio.css">
-    <!-- 想想工作台样式（后加载，覆盖 body/:root） -->
-    <link rel="stylesheet" href="workbench.css?v=20261125a">
-    <!-- 作品集样式 -->
-    <link rel="stylesheet" href="portfolio.css?v=20261029">
-    <!-- 登录界面动效 -->
-    <link rel="stylesheet" href="login.css?v=20261030">
-    <!-- 抠图工具样式 -->
-    <link rel="stylesheet" href="matting.css?v=20261125a">
-    <link rel="stylesheet" href="personality.css?v=20261118p">
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+    <!-- 首屏最大的一张图，提前抓，别等 HTML 解析到它才开始下载 -->
+    <link rel="preload" as="image" href="assets/login/card-1.webp" fetchpriority="high">
+
+    <!-- 原本 8 个样式表已由 tools/build-css.js 合并为 1 个（层叠顺序完全不变） -->
+    <link rel="stylesheet" href="styles.css?v=20261224a">
+
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "想想工作台",
+      "alternateName": "个人AI工作台",
+      "url": "https://ccgcct.com/",
+      "applicationCategory": "ProductivityApplication",
+      "operatingSystem": "Web",
+      "inLanguage": "zh-CN",
+      "description": "待办清单、运动打卡、记账、学习笔记、AI 抠图与灵魂角色测试，数据保存在本地浏览器的个人工作台。",
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY" }
+    }
+    </script>
 </head>
 <body>
     <!-- 动态背景（登录页使用） -->
@@ -78,27 +106,27 @@
 
             <div class="login-cards" id="loginCards">
                 <figure class="login-card" data-login-media>
-                    <img data-login-img="card1" src="assets/login/card-1.jpg" alt="">
+                    <img data-login-img="card1" src="assets/login/card-1.webp" alt="" width="480" height="345" decoding="async" fetchpriority="high">
                     <button class="login-card-replace" type="button">更换</button>
                 </figure>
                 <figure class="login-card" data-login-media>
-                    <img data-login-img="card2" src="assets/login/card-2.jpg" alt="">
+                    <img data-login-img="card2" src="assets/login/card-2.webp" alt="" width="480" height="345" decoding="async">
                     <button class="login-card-replace" type="button">更换</button>
                 </figure>
                 <figure class="login-card" data-login-media>
-                    <img data-login-img="card3" src="assets/login/card-3.jpg" alt="">
+                    <img data-login-img="card3" src="assets/login/card-3.webp" alt="" width="480" height="345" decoding="async">
                     <button class="login-card-replace" type="button">更换</button>
                 </figure>
                 <figure class="login-card" data-login-media>
-                    <img data-login-img="card4" src="assets/login/card-4.jpg" alt="">
+                    <img data-login-img="card4" src="assets/login/card-4.webp" alt="" width="480" height="345" decoding="async">
                     <button class="login-card-replace" type="button">更换</button>
                 </figure>
                 <figure class="login-card" data-login-media>
-                    <img data-login-img="card5" src="assets/login/card-5.jpg" alt="">
+                    <img data-login-img="card5" src="assets/login/card-5.webp" alt="" width="480" height="345" decoding="async">
                     <button class="login-card-replace" type="button">更换</button>
                 </figure>
                 <figure class="login-card" data-login-media>
-                    <img data-login-img="card6" src="assets/login/card-6.jpg" alt="">
+                    <img data-login-img="card6" src="assets/login/card-6.webp" alt="" width="480" height="345" decoding="async">
                     <button class="login-card-replace" type="button">更换</button>
                 </figure>
             </div>
@@ -122,11 +150,11 @@
             </div>
             <form class="auth-form" id="loginForm">
                 <div class="form-group">
-                    <label>用户名</label>
+                    <label for="loginUsername">用户名</label>
                     <input type="text" id="loginUsername" placeholder="请输入用户名" required minlength="2" maxlength="20">
                 </div>
                 <div class="form-group">
-                    <label>密码</label>
+                    <label for="loginPassword">密码</label>
                     <input type="password" id="loginPassword" placeholder="请输入密码" required minlength="6">
                 </div>
                 <button type="submit" class="auth-btn login-btn">登 录</button>
@@ -135,19 +163,19 @@
             </form>
             <form class="auth-form hidden" id="registerForm">
                 <div class="form-group">
-                    <label>用户名</label>
+                    <label for="regUsername">用户名</label>
                     <input type="text" id="regUsername" placeholder="2-20个字符" required minlength="2" maxlength="20">
                 </div>
                 <div class="form-group">
-                    <label>密码</label>
+                    <label for="regPassword">密码</label>
                     <input type="password" id="regPassword" placeholder="至少6位密码" required minlength="6">
                 </div>
                 <div class="form-group">
-                    <label>确认密码</label>
+                    <label for="regPasswordConfirm">确认密码</label>
                     <input type="password" id="regPasswordConfirm" placeholder="再次输入密码" required minlength="6">
                 </div>
                 <div class="form-group">
-                    <label>邮箱（可选）</label>
+                    <label for="regEmail">邮箱（可选）</label>
                     <input type="email" id="regEmail" placeholder="example@email.com">
                 </div>
                 <button type="submit" class="auth-btn register-btn">注 册</button>
@@ -158,9 +186,9 @@
                     <h3>找回密码</h3>
                     <p>请输入用户名和绑定邮箱重置密码</p>
                 </div>
-                <div class="form-group"><label>用户名</label><input type="text" id="forgotUsername" required></div>
-                <div class="form-group"><label>邮箱</label><input type="email" id="forgotEmail" required></div>
-                <div class="form-group"><label>新密码</label><input type="password" id="forgotNewPassword" required minlength="6"></div>
+                <div class="form-group"><label for="forgotUsername">用户名</label><input type="text" id="forgotUsername" required></div>
+                <div class="form-group"><label for="forgotEmail">邮箱</label><input type="email" id="forgotEmail" required></div>
+                <div class="form-group"><label for="forgotNewPassword">新密码</label><input type="password" id="forgotNewPassword" required minlength="6"></div>
                 <button type="submit" class="auth-btn reset-btn">重置密码</button>
                 <div class="auth-switch"><a href="#" id="showLoginFromForgot">返回登录</a></div>
             </form>
@@ -459,8 +487,8 @@
                             <div class="card-title">📈 体重趋势</div>
                             <canvas id="weightChart" width="600" height="240"></canvas>
                             <div class="weight-form">
-                                <div class="wf-row"><label>体重 (kg)</label><input type="number" step="0.1" id="weightInput" placeholder="0.0"></div>
-                                <div class="wf-row"><label>最新体重 (kg)</label><input type="number" step="0.1" id="latestWeight" placeholder="0.0"></div>
+                                <div class="wf-row"><label for="weightInput">体重 (kg)</label><input type="number" step="0.1" id="weightInput" placeholder="0.0"></div>
+                                <div class="wf-row"><label for="latestWeight">最新体重 (kg)</label><input type="number" step="0.1" id="latestWeight" placeholder="0.0"></div>
                                 <button class="btn btn-primary" id="weightSave">记录</button>
                             </div>
                         </div>
@@ -593,8 +621,8 @@
                             </div>
                             <div class="card">
                                 <div class="card-title">💵 变现情况</div>
-                                <div class="money-row"><label>当月广告收入</label><input type="number" id="moneyAd" placeholder="0"></div>
-                                <div class="money-row"><label>其他变现</label><input type="number" id="moneyOther" placeholder="0"></div>
+                                <div class="money-row"><label for="moneyAd">当月广告收入</label><input type="number" id="moneyAd" placeholder="0"></div>
+                                <div class="money-row"><label for="moneyOther">其他变现</label><input type="number" id="moneyOther" placeholder="0"></div>
                                 <button class="btn btn-primary" id="moneySave">保存</button>
                             </div>
                         </div>
@@ -1105,11 +1133,11 @@
                         <div class="opt-block">
                             <label class="opt-label">🎨 自定义颜色</label>
                             <div class="opt-row">
-                                <label>主色调</label>
+                                <label for="customPrimaryColor">主色调</label>
                                 <input type="color" id="customPrimaryColor" value="#6366f1">
                             </div>
                             <div class="opt-row">
-                                <label>背景色</label>
+                                <label for="customBgColor">背景色</label>
                                 <input type="color" id="customBgColor" value="#f8fafc">
                             </div>
                         </div>
@@ -1124,7 +1152,7 @@
                             </div>
                             <div id="bgPreview" class="bg-preview"></div>
                             <div class="opt-row" id="bgOverlayRow" style="display:none;">
-                                <label>背景遮罩</label>
+                                <label for="bgOverlay">背景遮罩</label>
                                 <input type="range" id="bgOverlay" min="0" max="80" value="30" style="flex:1;">
                                 <span id="bgOverlayVal" style="width:40px;text-align:right;font-size:12px;">30%</span>
                             </div>
@@ -1263,23 +1291,23 @@
                 <h3 style="margin:0 0 12px;font-size:16px;">🎨 添加自定义主题</h3>
                 <p class="muted" style="font-size:12px;margin:0 0 14px;">为主题起个名字，挑 4 个颜色。保存后可随时切换、删除。</p>
                 <div class="modal-row">
-                    <label>主题名称</label>
+                    <label for="newThemeName">主题名称</label>
                     <input type="text" id="newThemeName" maxlength="10" placeholder="如：薄荷、星空">
                 </div>
                 <div class="modal-row">
-                    <label>主色调</label>
+                    <label for="newThemePrimary">主色调</label>
                     <input type="color" id="newThemePrimary" value="#6366f1">
                 </div>
                 <div class="modal-row">
-                    <label>强调色</label>
+                    <label for="newThemeAccent">强调色</label>
                     <input type="color" id="newThemeAccent" value="#c9a35a">
                 </div>
                 <div class="modal-row">
-                    <label>文字色</label>
+                    <label for="newThemeText">文字色</label>
                     <input type="color" id="newThemeText" value="#2d1f15">
                 </div>
                 <div class="modal-row">
-                    <label>背景色</label>
+                    <label for="newThemeBg">背景色</label>
                     <input type="color" id="newThemeBg" value="#f8fafc">
                 </div>
                 <div class="modal-preview" id="newThemePreview">
@@ -1322,7 +1350,7 @@
 
                         <article class="pf-slide pf-slide--cyber is-active" data-pf-slide="0">
                             <div class="pf-slide-bg pf-media" data-pf-media>
-                                <img data-pf-img="slide1.image" src="assets/portfolio/hero.jpg" alt="Cyber security key visual">
+                                <img data-pf-img="slide1.image" src="assets/portfolio/hero.webp" alt="Cyber security key visual" width="430" height="220" loading="lazy" decoding="async">
                                 <button class="pf-replace" type="button">更换图片</button>
                             </div>
                             <div class="pf-slide-scrim" aria-hidden="true"></div>
@@ -1349,7 +1377,7 @@ Digital Defense</p>
                             <span class="pf-slide-pill" data-pf-key="hero.pill">Creating</span>
 
                             <div class="pf-mini pf-media" data-pf-media>
-                                <img data-pf-img="hero.card" src="assets/portfolio/avatar.jpg" alt="Featured card">
+                                <img data-pf-img="hero.card" src="assets/portfolio/avatar.webp" alt="Featured card" width="160" height="160" loading="lazy" decoding="async">
                                 <button class="pf-replace" type="button">更换图片</button>
                             </div>
 
@@ -1375,14 +1403,14 @@ service</span>
                                 </div>
 
                                 <div class="pf-vigil-card pf-media" data-pf-media>
-                                    <img data-pf-img="slide2.card1" src="assets/portfolio/fashion.jpg" alt="Case 01">
+                                    <img data-pf-img="slide2.card1" src="assets/portfolio/fashion.webp" alt="Case 01" width="310" height="350" loading="lazy" decoding="async">
                                     <button class="pf-replace" type="button">更换图片</button>
                                     <span class="pf-vigil-num" aria-hidden="true">01</span>
                                     <span class="pf-vigil-tag" data-pf-key="slide2.tag1">Security Awareness Training</span>
                                 </div>
 
                                 <div class="pf-vigil-card pf-media" data-pf-media>
-                                    <img data-pf-img="slide2.card2" src="assets/portfolio/object.jpg" alt="Case 02">
+                                    <img data-pf-img="slide2.card2" src="assets/portfolio/object.webp" alt="Case 02" width="310" height="200" loading="lazy" decoding="async">
                                     <button class="pf-replace" type="button">更换图片</button>
                                     <span class="pf-vigil-num" aria-hidden="true">02</span>
                                     <span class="pf-vigil-tag" data-pf-key="slide2.tag2">Endpoint Security Solutions</span>
@@ -1396,7 +1424,7 @@ service</span>
 Digital Frontier</h2>
 
                                 <div class="pf-guard-orb pf-media" data-pf-media>
-                                    <img data-pf-img="slide3.orb" src="assets/portfolio/object.jpg" alt="Frontier visual">
+                                    <img data-pf-img="slide3.orb" src="assets/portfolio/object.webp" alt="Frontier visual" width="310" height="200" loading="lazy" decoding="async">
                                     <button class="pf-replace" type="button">更换图片</button>
                                 </div>
 
@@ -1405,7 +1433,7 @@ Digital Frontier</h2>
                                     <div class="pf-guard-people">
                                         <figure class="pf-person">
                                             <div class="pf-person-avatar pf-media" data-pf-media>
-                                                <img data-pf-img="slide3.avatar1" src="assets/portfolio/avatar.jpg" alt="Team member">
+                                                <img data-pf-img="slide3.avatar1" src="assets/portfolio/avatar.webp" alt="Team member" width="160" height="160" loading="lazy" decoding="async">
                                                 <button class="pf-replace" type="button">更换</button>
                                             </div>
                                             <figcaption>
@@ -1415,7 +1443,7 @@ Digital Frontier</h2>
                                         </figure>
                                         <figure class="pf-person">
                                             <div class="pf-person-avatar pf-media" data-pf-media>
-                                                <img data-pf-img="slide3.avatar2" src="assets/login/card-1.jpg" alt="Team member">
+                                                <img data-pf-img="slide3.avatar2" src="assets/login/card-1.webp" alt="Team member" width="480" height="345" loading="lazy" decoding="async">
                                                 <button class="pf-replace" type="button">更换</button>
                                             </div>
                                             <figcaption>
@@ -1425,7 +1453,7 @@ Digital Frontier</h2>
                                         </figure>
                                         <figure class="pf-person">
                                             <div class="pf-person-avatar pf-media" data-pf-media>
-                                                <img data-pf-img="slide3.avatar3" src="assets/login/card-5.jpg" alt="Team member">
+                                                <img data-pf-img="slide3.avatar3" src="assets/login/card-5.webp" alt="Team member" width="480" height="345" loading="lazy" decoding="async">
                                                 <button class="pf-replace" type="button">更换</button>
                                             </div>
                                             <figcaption>
@@ -1468,7 +1496,7 @@ Digital Frontier</h2>
 
                         <div class="pf-profile">
                             <div class="pf-avatar pf-media" data-pf-media>
-                                <img data-pf-img="profile.avatar" src="assets/portfolio/avatar.jpg" alt="Profile avatar">
+                                <img data-pf-img="profile.avatar" src="assets/portfolio/avatar.webp" alt="Profile avatar" width="160" height="160" loading="lazy" decoding="async">
                                 <button class="pf-replace" type="button">更换头像</button>
                             </div>
                             <div class="pf-profile-id">
@@ -1501,7 +1529,7 @@ PORTFOLIO</p>
             <section class="pf-work" id="pfWork">
                 <article class="pf-card pf-card--fashion">
                     <div class="pf-media" data-pf-media>
-                        <img data-pf-img="work.fashion" src="assets/portfolio/fashion.jpg" alt="Fashion editorial">
+                        <img data-pf-img="work.fashion" src="assets/portfolio/fashion.webp" alt="Fashion editorial" width="310" height="350" loading="lazy" decoding="async">
                         <button class="pf-replace" type="button">更换图片</button>
                     </div>
                     <div class="pf-card-meta">
@@ -1513,7 +1541,7 @@ PORTFOLIO</p>
                 <div class="pf-work-col">
                     <article class="pf-card pf-card--object">
                         <div class="pf-media" data-pf-media>
-                            <img data-pf-img="work.object" src="assets/portfolio/object.jpg" alt="Chrome object study">
+                            <img data-pf-img="work.object" src="assets/portfolio/object.webp" alt="Chrome object study" width="310" height="200" loading="lazy" decoding="async">
                             <button class="pf-replace" type="button">更换图片</button>
                         </div>
                         <div class="pf-card-meta">
@@ -1571,12 +1599,12 @@ PORTFOLIO</p>
     <!-- 通知 -->
     <div class="notification" id="notification"></div>
 
-    <script src="script-game.js?v=20261125a"></script>
-    <script src="script.js?v=20261030"></script>
-    <script src="workbench.js?v=20261206a"></script>
-    <script src="matting.js?v=20261206h"></script>
-    <script src="personality.js?v=20261118p"></script>
-    <script src="portfolio.js?v=20261029"></script>
-    <script src="login-cards.js?v=20261030"></script>
+    <script defer src="script-game.js?v=20261224a"></script>
+    <script defer src="script.js?v=20261224a"></script>
+    <script defer src="workbench.js?v=20261224a"></script>
+    <script defer src="matting.js?v=20261224a"></script>
+    <script defer src="personality.js?v=20261224a"></script>
+    <script defer src="portfolio.js?v=20261224a"></script>
+    <script defer src="login-cards.js?v=20261224a"></script>
 </body>
 </html>

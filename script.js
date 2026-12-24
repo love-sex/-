@@ -2075,8 +2075,10 @@ class TodoManager {
     }
 
     async exportImage() {
-        if (typeof html2canvas === 'undefined') {
-            this.showNotification('图片库未加载，请刷新页面重试', 'error');
+        // html2canvas 以前在 <head> 里同步引，194KB 直接把首屏堵住；改成第一次导出时才拉本地 vendor
+        const h2c = await ensureHtml2Canvas().catch(() => null);
+        if (!h2c) {
+            this.showNotification('图片库加载失败，请检查网络后重试', 'error');
             return;
         }
 
@@ -2155,7 +2157,7 @@ class TodoManager {
         await new Promise(resolve => setTimeout(resolve, 100));
 
         try {
-            const canvas = await html2canvas(container, {
+            const canvas = await h2c(container, {
                 scale: 2,
                 backgroundColor: '#ffffff',
                 useCORS: true,
@@ -2265,3 +2267,23 @@ document.addEventListener('DOMContentLoaded', () => {
     todoManager = new TodoManager();
     window.app = todoManager;
 });
+
+// ==================== 按需加载 html2canvas ====================
+// 只有「导出图片」会用到它，所以不再放在 <head> 里拖慢首屏；第一次点导出时才从本地 vendor 拉，
+// 拉过的会被浏览器缓存，第二次基本瞬时。personality.js / pose.js 里有各自的 ensureLib，共用同一个全局。
+function ensureHtml2Canvas() {
+    if (window.html2canvas) return Promise.resolve(window.html2canvas);
+    if (window.__h2cLoading) return window.__h2cLoading;
+    window.__h2cLoading = new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = 'assets/vendor/html2canvas.min.js?v=1.4.1';
+        s.async = true;
+        s.onload = () => resolve(window.html2canvas);
+        s.onerror = () => {
+            window.__h2cLoading = null;
+            reject(new Error('html2canvas 加载失败'));
+        };
+        document.head.appendChild(s);
+    });
+    return window.__h2cLoading;
+}

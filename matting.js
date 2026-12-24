@@ -5195,8 +5195,27 @@
         }).catch(() => { }).finally(boot);
     };
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind);
-    else bind();
+    // 挂在「抠图」视图第一次真正打开时，而不是页面一加载就初始化。
+    // 原因：bind() 里会立刻 import onnxruntime（wasm 约 14.5MB）+ 下快速模型（4.4MB），
+    // 以前任何人打开登录页都会先拉掉将近 20MB 才看到界面；没进抠图页面的人完全白下。
+    let mounted = false;
+    const mount = () => {
+        if (mounted) return;
+        mounted = true;
+        bind();
+    };
+    const watchMattingView = () => {
+        const view = document.querySelector('.view[data-view="matting"]');
+        if (!view) return;
+        if (view.style.display !== 'none') { mount(); return; }
+        const mo = new MutationObserver(() => {
+            if (view.style.display !== 'none') { mount(); mo.disconnect(); }
+        });
+        mo.observe(view, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watchMattingView);
+    else watchMattingView();
+    window.__mattingMount = mount;
 
     window.__matting = {
         state: S, autoRemove, exportPNG, exportSVG, restoreOriginal,
