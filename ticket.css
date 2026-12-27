@@ -22,7 +22,7 @@
   padding: 14px 14px 12px;
   box-shadow: var(--shadow);
   position: sticky;
-  top: 10px;
+  top: calc(var(--header-h, 52px) + 10px);
 }
 
 @media (max-width: 900px) {
@@ -178,9 +178,7 @@
   gap: 6px;
   margin: 0 0 10px;
   padding: 8px;
-  position: sticky;
-  top: 58px;
-  z-index: 6;
+  position: static;
   background: var(--bg-soft, #fffaf0);
   border: 1px solid rgba(var(--primary-rgb, 61 40 23), .10);
   border-radius: 12px;
@@ -463,4 +461,17 @@
   .ticket-item-del { opacity: 1; }
   .tk-templates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tk-toolbar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* 窄屏两行摆放：上排四个工具，下排两个保存按钮各占两列，避免换行后错位遮挡 */
+@media (max-width: 900px) {
+  .tk-toolbar-top {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .tk-toolbar-top .tk-toolbar-gap { display: none; }
+  .tk-toolbar-top button { padding: 9px 6px; font-size: 12px; }
+  .tk-toolbar-top .is-primary,
+  .tk-toolbar-top .is-gold { grid-column: span 2; }
 }
