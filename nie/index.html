@@ -1090,11 +1090,15 @@ function volumeAndGrad() {
     const ax = pos[a], ay = pos[a+1], az = pos[a+2];
     const bx = pos[b], by = pos[b+1], bz = pos[b+2];
     const cx = pos[c], cy = pos[c+1], cz = pos[c+2];
-    const bcx = by*cz - bz*cy, bcy = bz*cx - bx*cz, bcz = bx*cy - by*cx;
-    grad[a] += bcx; grad[a+1] += bcy; grad[a+2] += bcz;
-    grad[b] += cy*az - cz*ay; grad[b+1] += cz*ax - cx*az; grad[b+2] += cx*ay - cy*ax;
-    grad[c] += ay*bz - az*by; grad[c+1] += az*bx - ax*bz; grad[c+2] += ax*by - ay*bx;
-    V += ax*bcx + ay*bcy + az*bcz;
+    // 面法线 = (b-a)×(c-a)：必须减去顶点 a 作为基准，否则前后两面的 z 分量互相抵消，
+    // 法线会退化成 XY 平面（侧面/朝下），正面下半部吃不到主光而发暗。
+    const vbx = bx-ax, vby = by-ay, vbz = bz-az;
+    const vcx = cx-ax, vcy = cy-ay, vcz = cz-az;
+    const nx = vby*vcz - vbz*vcy, ny = vbz*vcx - vbx*vcz, nz = vbx*vcy - vby*vcx;
+    grad[a] += nx; grad[a+1] += ny; grad[a+2] += nz;
+    grad[b] += nx; grad[b+1] += ny; grad[b+2] += nz;
+    grad[c] += nx; grad[c+1] += ny; grad[c+2] += nz;
+    V += ax*nx + ay*ny + az*nz;
   }
   return V;
 }
@@ -4188,6 +4192,38 @@ const iceShape = iceRaw;
 // 木棍是硬的，不属于黏土：单独一根小木片插在雪糕一头，不会被捏变形
 const iceStick = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.22), new THREE.MeshStandardMaterial({ color: 0xe2bd88, roughness: 0.8 }));
 iceStick.position.set(1.35, 0.34, 0); iceStick.castShadow = true; iceStick.visible = false; scene.add(iceStick);
+
+/* ── 通用独立小零件：果柄 / 签子 / 吸管 / 瓶盖 / 叶子 / 樱桃等，独立 mesh 随主体静止姿态附着 ──
+   坐标框架（已标定）：与主体 pos 静止帧一致——水平中心在 x=z=0，y=0 为主体底部；
+   主体高度约 0.9~1.0、腰腹在 y≈0.5。零件必须落在轮廓外侧、y≥0：向下的签子会穿到托盘下面被挡住，
+   所以竖向签子/木棍优先短挂在腰腹以下，或朝外伸出；向上的吸管/瓶盖从盖顶 y≈0.9 起。 */
+const partGroup = new THREE.Group(); partGroup.visible = false; scene.add(partGroup);
+const PART_PRIM = {
+  sphere: r => new THREE.SphereGeometry(r, 20, 14),
+  box: (w, h, d) => new THREE.BoxGeometry(w, h, d),
+  cyl: (rt, rb, h, seg = 16) => new THREE.CylinderGeometry(rt, rb, h, seg),
+  cone: (r, h, seg = 16) => new THREE.ConeGeometry(r, h, seg),
+  torus: (R, t, seg = 24) => new THREE.TorusGeometry(R, t, 10, seg),
+};
+function clearParts() {
+  for (const m of [...partGroup.children]) { m.geometry.dispose(); m.material.dispose(); partGroup.remove(m); }
+  partGroup.visible = false;
+}
+function buildParts(def) {
+  clearParts();
+  if (!def || !def.length) return;
+  for (const p of def) {
+    const geo = PART_PRIM[p.geo[0]](...p.geo.slice(1));
+    const mat = new THREE.MeshPhysicalMaterial({ color: p.color ?? 0xffffff, roughness: p.rough ?? 0.45, clearcoat: p.clearcoat ?? 0.5, clearcoatRoughness: 0.25 });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set(...(p.pos || [0, 0, 0]));
+    if (p.rot) m.rotation.set(...p.rot);
+    if (p.scale) m.scale.set(...p.scale);
+    m.castShadow = true; m.frustumCulled = false;
+    partGroup.add(m);
+  }
+  partGroup.visible = true;
+}
 function makeIceTex() {
   return bakeTex(768, 53, () => [255, 246, 226]);
 }
@@ -4421,6 +4457,7 @@ function applyFeel() {            // 有自带手感的捏捏（史莱姆）用�
   feel = toy.feel || FEELS[feelName];
   if (toy.size) feel = { ...feel, spread: feel.spread * toy.size, yield: (feel.yield || 0) * toy.size, cap: (feel.cap || 0.6) * toy.size };      // 小一号的捏捏：带长度的手感参数跟着缩
   Object.assign(skin, BASE_LOOK, LOOKS[feelName], toy.look);
+  skin.color.setRGB(...(toy.bodyTint || [1, 1, 1]));
   skin.transparent = !!toy.glass; skin.opacity = toy.glass || 1;
   skin.side = toy.yolk || toy.fizz ? THREE.DoubleSide : THREE.FrontSide;
   skin.envMapIntensity = toy.shine || 1;
@@ -4615,8 +4652,19 @@ function springRollShape(x, y, z) {
   return [x * 1.55, flatY(y * 0.66 * k + 0.08 * Math.sin(x * 2.2), 0.48), z * 0.68 * k];
 }
 function candyAppleShape(x, y, z) {
-  const k = 1 + 0.06 * Math.cos(3 * Math.atan2(z, x)) * Math.max(0, y) - 0.09 * Math.exp(-Math.pow((y - 1) / 0.22, 2));
-  return [x * 1.02 * k, flatY(y * 1.02 * k, 0.66), z * 1.02 * k];
+  const a = Math.atan2(z, x);
+  const lobe = 1 + 0.05 * Math.cos(5 * a) * (1 - Math.abs(y) * 0.45);   // 五瓣苹果轮廓
+  const waist = 1 - 0.1 * y * y;                                          // 中部最宽，上下略收
+  let rx = x * 1.04 * lobe * waist, rz = z * 1.04 * lobe * waist;
+  let ry = flatY(y * 1.03, 0.66);
+  const topD = Math.exp(-Math.pow((y - 0.88) / 0.16, 2)) * Math.exp(-(rx * rx + rz * rz) / 0.1);
+  ry -= 0.15 * topD;                                                      // 顶部果窝凹陷
+  if (ry < -0.5) {                                                        // 底部木签收窄下延
+    const k = sm01((-0.5 - ry) / 0.12);
+    rx *= 1 - 0.82 * k; rz *= 1 - 0.82 * k;
+    ry = -0.5 + (ry + 0.5) * (1 + 0.8 * k);
+  }
+  return [rx, ry, rz];
 }
 function bagShape(x, y, z) {
   const handle = 0.16 * Math.exp(-Math.pow((y - 0.85) / 0.22, 2)) * Math.exp(-Math.pow(z / 0.3, 2));
@@ -4794,9 +4842,8 @@ function slushCup(x, y, z) {
 function coneCup(x, y, z) {
   return latheShape(x, y, z, [[-1, 0.06, -0.86], [-0.94, 0.16, -0.78], [-0.5, 0.42, -0.34], [-0.1, 0.62, 0.06], [0.0, 0.66, 0.14], [0.16, 0.86, 0.32], [0.42, 0.88, 0.56], [0.68, 0.7, 0.74], [0.86, 0.42, 0.82], [1, 0.34, 0.84]]);
 }
-// 雪糕脆壳：圆角雪糕板 + 木棍（前后压扁）
+// 雪糕脆壳：圆角雪糕板 + 底部木棍颈（贴图分支里画成木色）
 function popsicleShape(x, y, z) {
-  // 圆角雪糕板 + 底部细木棍（板身到 y=-0.52 收肩，木棍延伸至 -1.13）
   const p = sup(x, y, z, 0.62, 0.84, 0.3, 3.4);
   if (p[1] < -0.5) {
     const k = sm01((-0.5 - p[1]) / 0.1);
@@ -4842,9 +4889,12 @@ function flipBottle(x, y, z) {
 function lipBalm(x, y, z) {
   return latheShape(x, y, z, [[-1, 0.3, -0.7], [-0.94, 0.34, -0.68], [-0.82, 0.36, -0.54], [-0.78, 0.32, -0.48], [-0.12, 0.32, 0.18], [-0.06, 0.36, 0.24], [0.1, 0.34, 0.4], [0.36, 0.32, 0.64], [0.58, 0.26, 0.84], [0.78, 0.15, 0.94], [0.92, 0.05, 0.96], [1, 0.02, 0.96]]);
 }
-// 燕麦护手霜：软管（圆盖底座 → 扁管身 → 顶部压扁封口）
+// 燕麦护手霜：扁软管（扁圆直身 + 底部细盖；参考真实护手霜软管）
 function squeezeTube(x, y, z) {
-  return latheShape(x, y, z, [[-1, 0.28, -0.84], [-0.96, 0.32, -0.82], [-0.86, 0.32, -0.7], [-0.82, 0.26, -0.66], [-0.72, 0.34, -0.56], [-0.4, 0.5, -0.26], [0.34, 0.56, 0.36], [0.56, 0.5, 0.54], [0.7, 0.4, 0.62], [0.78, 0.36, 0.64], [1, 0.34, 0.65]], { sz: 0.66 });
+  const p = sup(x, y, z, 0.6, 0.82, 0.35, 4.5);
+  const neck = cl01((-0.6 - y) / 0.4);          // 底部颈部收窄接螺盖，顶部封口保留宽度
+  p[0] *= 1 - 0.22 * neck; p[2] *= 1 - 0.22 * neck;
+  return p;
 }
 // 芦荟补水面膜：立着的面膜袋（鼓包 + 上下压边）
 function sachetMask(x, y, z) {
@@ -4853,9 +4903,14 @@ function sachetMask(x, y, z) {
   if (pin > 0.02) { p[2] *= 1 - 0.5 * pin; p[0] *= 1 + 0.03 * pin * Math.sin(p[0] * 46); }
   return p;
 }
-// 水杨酸祛痘凝胶：细长小药膏管 + 尖嘴
+// 水杨酸祛痘凝胶：细长扁药膏管 + 底部细盖、顶部尖嘴（参考真实小药膏软管）
 function slimTube(x, y, z) {
-  return latheShape(x, y, z, [[-1, 0.2, -0.72], [-0.94, 0.24, -0.7], [-0.84, 0.24, -0.58], [-0.8, 0.2, -0.52], [-0.72, 0.26, -0.44], [-0.4, 0.34, -0.12], [0.2, 0.36, 0.44], [0.5, 0.3, 0.68], [0.66, 0.14, 0.8], [0.8, 0.06, 0.86], [0.92, 0.04, 0.88], [1, 0.02, 0.89]], { sz: 0.62 });
+  const p = sup(x, y, z, 0.44, 0.84, 0.28, 4.5);
+  const neck = cl01((-0.68 - y) / 0.32);       // 底部细盖
+  p[0] *= 1 - 0.28 * neck; p[2] *= 1 - 0.28 * neck;
+  const nose = cl01((y - 0.7) / 0.3);          // 顶部尖嘴
+  p[0] *= 1 - 0.22 * nose; p[2] *= 1 - 0.22 * nose;
+  return p;
 }
 // 小金瓶防晒乳：扁椭圆瓶身 + 小尖盖
 function sunBottle(x, y, z) {
@@ -4917,10 +4972,10 @@ function scrubPot(x, y, z) {
 }
 
 /* ══════════ 烘焙甜点 8 ══════════ */
-// 焦糖脆皮吐司：圆角方片吐司（顶部鼓出面包顶）
+// 焦糖脆皮吐司：宽矩形吐司片，上边两角圆润，前后偏薄
 function toastSlice(x, y, z) {
-  const p = sup(x, y, z, 0.92, 0.86, 0.4, 3.6);
-  if (p[1] > 0.2) { const k = cl01((p[1] - 0.2) / 0.72); p[1] += 0.14 * k * k * (0.6 + 0.4 * Math.cos(p[0] * 3.4)); }
+  const p = sup(x, y, z, 1.0, 0.8, 0.34, 4.2);
+  if (p[1] > 0.28) { const k = cl01((p[1] - 0.28) / 0.62); p[1] += 0.1 * k * k * (0.6 + 0.4 * Math.cos(p[0] * 3.4)); }
   return p;
 }
 // 奶黄流心包：圆包 + 顶部收口小揪
@@ -5146,7 +5201,9 @@ function starShape(x, y, z) {
   const a = Math.atan2(y, x), u = Math.hypot(x, y) || 1e-6;
   const sr = 0.58 + 0.42 * Math.pow(Math.abs(Math.cos(2.5 * (a - Math.PI / 2))), 0.72);
   const k = sr * 0.95;
-  return [x / u * k, y / u * k, z * (0.34 + 0.16 * sr)];
+  // 星星做成饱满双面鼓起的扁星，z 厚度加大、前后对称，避免薄臂侧背投出灰褐阴影
+  const puff = 0.52 + 0.2 * sr;
+  return [x / u * k, y / u * k, z * puff];
 }
 // 奶油小团子：圆团子 + 顶部小揪
 function dumplingShape(x, y, z) {
@@ -5281,11 +5338,21 @@ function flavorTex(o) {
     /* ── 通用花纹 ── */
     if (style === 'grain') c = gr;
     else if (style === 'gloss') { c = mixRGB(gr, W, 0.10 + 0.16 * (0.5 + 0.5 * Math.sin(dx * 17 + dy * 13) * Math.sin(dz * 15 + 1))); if (n > 0.86) c = mixRGB(c, accent, 0.35); }
+    else if (style === 'candyApple') {       // 苹果糖：红亮糖衣 + 高光带 + 顶部略深 + 底部木签
+      c = mixRGB(gr, W, 0.06 + 0.16 * Math.max(0, Math.sin(dx * 6 + dz * 5)));
+      if (n > 0.88) c = mixRGB(c, W, 0.22);
+      if (dy > 0.55) c = mixRGB(c, D, 0.12 * n);
+      if (dy < -0.52) c = [168, 116, 66];
+    }
     else if (style === 'stripe') c = mixRGB(gr, accent, Math.sin(dy * 26 + dx * 4) > 0.35 ? 0.62 : 0);
     else if (style === 'dots') { if (Math.sin(dx * 30 + seed) * Math.sin(dz * 30 + dy * 9) > 0.55) c = mixRGB(gr, accent, 0.85); }
+    else if (style === 'saltBread') {        // 盐面包：顶部金壳沿长条收口，撒白盐粒，侧面偏白
+      if (dy > 0.25) c = mixRGB(gr, base.map(v => v * 0.82), 0.4);
+      if (Math.sin(dx * 30 + seed) * Math.sin(dz * 30 + dy * 9) > 0.62) c = W;
+    }
     else if (style === 'top') { if (dy > 0.42) c = mixRGB(gr, accent, 0.82); }
     else if (style === 'layer') { if (Math.sin(dy * 30 + dx * 2) > 0.15) c = mixRGB(gr, accent, 0.55); }
-    else if (style === 'swirl') c = mixRGB(gr, accent, (0.5 + 0.5 * Math.sin(dx * 10 + dy * 8 + dz * 8)) * 0.55);
+    else if (style === 'swirl') c = mixRGB(gr, accent, (0.5 + 0.5 * Math.sin(dx * 10 + dy * 8 + dz * 8)) * 0.65);
 
     /* ── 烘焙甜点 ── */
     else if (style === 'toast') {              // 焦糖脆皮吐司：正面面包芯 + 四周焦糖边 + 顶部焦糖斑
@@ -5293,17 +5360,17 @@ function flavorTex(o) {
       else { c = mixRGB(gr, accent, dy > 0.1 ? 0.55 + 0.25 * n : 0.3 + 0.2 * n); }
     }
     else if (style === 'tartMatcha') {         // 抹茶生巧塔：花边塔壳（浅色） + 抹茶顶面
-      if (dy > 0.16) c = mixRGB(base, base.map(v => v * 0.78), (0.5 + 0.5 * Math.sin(dx * 22) * Math.sin(dz * 22)) * 0.5);
+      if (dy > 0.16) c = mixRGB(base, base.map(v => v * 0.55), (0.5 + 0.5 * Math.sin(dx * 22) * Math.sin(dz * 22)) * 0.35);
       else { c = mixRGB(accent, W, 0.06 + 0.08 * Math.cos(12 * a2)); if (dy > 0.08) c = mixRGB(c, W, 0.25); }
     }
     else if (style === 'eggTart') {            // 芝士蛋挞：花边塔壳 + 蛋液心焦斑
-      if (dy > 0.16) { c = mixRGB(base, accent, n > 0.62 ? 0.55 : 0.08); if (dy > 0.7 && rho < 0.5) c = mixRGB(c, accent, 0.25 * n); }
+      if (dy > 0.16) { c = mixRGB(base, accent, n > 0.62 ? 0.5 : 0.08); if (dy > 0.66 && rho < 0.55) c = mixRGB(c, accent, 0.3 * n); }
       else c = mixRGB(accent, base, 0.08 + 0.1 * Math.cos(11 * a2));
     }
     else if (style === 'tiramisu') {           // 提拉米苏：顶部可可粉，侧面奶油/咖啡蛋糕交替
-      if (dy > 0.62) c = mixRGB(accent, W, 0.08 * n);
+      if (dy > 0.18) c = mixRGB(accent, W, 0.18 * n);
       else if (Math.sin(dy * 24 + 0.6) > 0.2) c = mixRGB(E(0), base, 0.12 * n);
-      else c = mixRGB(base, accent, 0.25 * n);
+      else c = mixRGB(base, accent, 0.3 * n);
     }
     else if (style === 'mille') {              // 草莓千层：薄层交替 + 顶部奶油和草莓酱
       if (dy > 0.58) c = mixRGB(E(0), accent, 0.18 + 0.25 * (0.5 + 0.5 * Math.sin(dx * 12 + dz * 12)));
@@ -5320,7 +5387,7 @@ function flavorTex(o) {
     else if (style === 'truffle') {            // 榛果白巧：淋巧克力纹 + 榛果碎
       const sw = Math.sin(dx * 9 + dz * 6 + 1);
       if (Math.abs(sw) < 0.14) c = mixRGB(accent, W, 0.05);
-      else if (Math.sin(dx * 22 + 1) * Math.sin(dz * 22 + dy * 8) > 0.8) c = accent;
+      else if (Math.sin(dx * 22 + 1) * Math.sin(dz * 22 + dy * 8) > 0.55) c = accent;
       else c = gr;
     }
     else if (style === 'rainbow') {            // 彩虹糖壳：按高度分层换色
@@ -5386,33 +5453,45 @@ function flavorTex(o) {
     else if (style === 'riceDisc') {           // 米饼：白米粒 + 焦黄小点
       c = speckle(dx, dy, dz, 58) > 0.62 ? mixRGB(accent, base, 0.2) : mixRGB(base, accent, 0.06 + 0.1 * n);
     }
-    else if (style === 'shrimp') {             // 天妇罗炸虾：金黄炸衣 + 红橙虾尾扇
-      if (dy > 0.5 && (dy > 0.74 || Math.abs(dx) > 0.2)) {
-        c = mixRGB(accent, base, 0.12 + 0.15 * Math.sin(dx * 30 + dy * 12));
-        if (Math.abs(dx) < 0.06 && dy > 0.62) c = mixRGB(accent, D, 0.3);
-      } else {
-        const s = speckle(dx, dy, dz, 48);
-        c = s > 0.66 ? mixRGB(accent, base, 0.45) : gr;
-        if (Math.sin(dy * 34 + dx * 8) > 0.8) c = mixRGB(base, W, 0.35);
+    else if (style === 'shrimp') {             // 天妇罗炸虾：金黄脆鳞片炸衣 + 顶端红橙虾尾扇
+      const s = speckle(dx, dy, dz, 48);
+      // 炸衣鳞片：深浅不一的金黄脆片，局部泛白酥脆
+      c = s > 0.66 ? mixRGB(accent, base, 0.4) : mixRGB(base, W, 0.05 * n);
+      if (Math.sin(dy * 34 + dx * 8) > 0.8) c = mixRGB(base, W, 0.3);
+      // 顶端虾尾扇：红橙色，越往尖端越深
+      if (dy > 0.5) {
+        const u = sm01((dy - 0.5) / 0.5);
+        c = mixRGB(c, mixRGB(accent, D, 0.25 * u), u);
       }
     }
-    else if (style === 'springRoll') {         // 春卷：金黄外皮 + 炸纹
-      c = Math.sin(dx * 15 + dz * 11 + dy * 6) > 0.62 ? mixRGB(accent, base, 0.3) : mixRGB(base, accent, 0.1 + 0.12 * n);
+    else if (style === 'springRoll') {         // 春卷：金黄外皮 + 炸纹 + 两端收口略深
+      const wr = Math.sin(dx * 15 + dz * 11 + dy * 6);
+      c = wr > 0.62 ? mixRGB(accent, base, 0.3) : mixRGB(base, accent, 0.1 + 0.12 * n);
+      const end = sm01((Math.abs(dx) - 0.6) / 0.4);
+      c = mixRGB(c, D, 0.18 * end);
     }
     else if (style === 'wonton') {             // 馄饨皮：薄脆边缘焦黄 + 小泡
-      if (Math.max(Math.abs(dx), Math.abs(dz)) > 0.66) c = mixRGB(accent, base, 0.25);
+      if (Math.max(Math.abs(dx), Math.abs(dz)) > 0.66) c = mixRGB(accent, base, 0.38);
       else if (speckle(dx, dy, dz, 40) > 0.72) c = mixRGB(base, accent, 0.5);
       else c = gr;
+    }
+    else if (style === 'potatoBall') {         // 脆皮薯球：金黄炸壳 + 焦斑小泡
+      const s = speckle(dx, dy, dz, 52);
+      c = s > 0.68 ? mixRGB(accent, base, 0.45) : mixRGB(base, W, 0.05 * n);
+      if (Math.sin(dx * 22 + dz * 18) > 0.82) c = mixRGB(c, D, 0.2);
     }
     else if (style === 'potatoSkin') {         // 土豆皮：土黄 + 泥斑
       c = mixRGB(base, accent, (0.5 + 0.5 * Math.sin(dx * 7 + dy * 5 + dz * 4)) * 0.55 + (n > 0.75 ? 0.25 : 0));
     }
-    else if (style === 'rollSlice') {          // 海苔肉松卷：外圈海苔 + 切面米饭漩涡 + 肉松芯
+    else if (style === 'rollSlice') {          // 海苔肉松卷：外圈深绿海苔 + 切面米饭漩涡 + 肉松芯
       if (dy > 0.5) {
         const sw = Math.sin(a2 + rho * 15);
         c = sw > 0.42 ? mixRGB(base, accent, 0.25) : mixRGB(accent, W, 0.1 * n);
         if (rho < 0.22) c = mixRGB(E(0), accent, 0.28 + 0.3 * n);
-      } else c = mixRGB(gr, W, 0.08 * n);
+      } else {
+        c = mixRGB(base, D, 0.18 * n);
+        if (Math.sin(a2 * 8) > 0.7) c = mixRGB(c, accent, 0.2);
+      }
     }
 
     /* ── 饮品：奶茶 / 冰品 ── */
@@ -5527,8 +5606,8 @@ function flavorTex(o) {
         if (dy > -0.08 && dy < 0.05) c = mixRGB(accent, base, 0.3);
       }
     }
-    else if (style === 'popsicle') {           // 雪糕脆壳：香草雪糕 + 巧克力脆壳（带滴落边）+ 木棍
-      if (dy < -0.66) c = mixRGB(E(0), base, 0.12 + 0.1 * n);
+    else if (style === 'popsicle') {           // 雪糕脆壳：香草雪糕 + 巧克力脆壳（带滴落边）+ 木色棍颈
+      if (dy < -0.66) c = mixRGB([201, 155, 102], W, 0.08 * n);
       else {
         const dip = -0.1 + 0.1 * Math.sin(dx * 14 + 0.4);
         c = dy > dip ? mixRGB(accent, base, 0.06 + 0.1 * n) : mixRGB(base, accent, n > 0.7 ? 0.22 : 0.04);
@@ -5654,7 +5733,7 @@ function flavorTex(o) {
     else if (style === 'mascara') {            // 睫毛膏：黑色管身 + 玫红盖
       if (dy > -0.1) c = mixRGB(accent, W, 0.06 + 0.1 * (0.5 + 0.5 * Math.sin(a2 * 3 + dy * 9)));
       else if (dy > -0.16) c = mixRGB(accent, base, 0.15);
-      else c = mixRGB(gr, W, 0.06 + 0.1 * (0.5 + 0.5 * Math.sin(a2 * 2 + dy * 5))) .map(v => v * 0.82);
+      else c = mixRGB(base.map(v => v * 0.9), gr, 0.25);
     }
     else if (style === 'nailPolish') {         // 指甲油：果冻粉瓶 + 黑色长帽
       if (dy > 0.22) c = mixRGB(E(0), base, 0.05 + 0.1 * (0.5 + 0.5 * Math.sin(a2 * 2 + dy * 9)));
@@ -5743,10 +5822,10 @@ function flavorTex(o) {
       if (hole && dy > 0.3) c = mixRGB(accent, base, 0.3);
       else { c = gr; if (Math.cos(12 * a2) < -0.4 && dy < 0.3) c = mixRGB(base, accent, 0.55); }
     }
-    else if (style === 'cookieChips') {        // 巧克力曲奇：巧克力豆
+    else if (style === 'cookieChips') {        // 巧克力曲奇：深色巧克力豆
       c = gr;
-      if (Math.sin(dx * 20 + 1) * Math.sin(dz * 20 + 1.5) * Math.sin(dy * 14 + dx * 3) > 0.42) c = mixRGB(accent, base, 0.1);
-      if (speckle(dx, dy, dz, 50) > 0.78) c = mixRGB(accent, base, 0.2);
+      if (Math.sin(dx * 20 + 1) * Math.sin(dz * 20 + 1.5) * Math.sin(dy * 14 + dx * 3) > 0.42) c = mixRGB(accent, D, 0.4);
+      if (speckle(dx, dy, dz, 50) > 0.78) c = mixRGB(accent, D, 0.5);
     }
     else if (style === 'wafer') {              // 威化：夹层 + 顶面格子
       if (Math.sin(dy * 40) > 0.42) c = mixRGB(gr, accent, 0.85);
@@ -5775,8 +5854,8 @@ function flavorTex(o) {
         c = mixRGB(accent, base, 0.2 + 0.25 * Math.pow(Math.abs(Math.sin(dx * 40)), 4));
       } else if (speckle(dx, dy, dz, 46) > 0.74) c = mixRGB(base, accent, 0.5);
     }
-    else if (style === 'sandwich') {           // 夹心酥饼：两片圆饼 + 中间夹心
-      if (dy > -0.42 && dy < -0.16) c = mixRGB(accent, base, 0.06 + 0.1 * Math.sin(a2 * 3 + dy * 12));
+    else if (style === 'sandwich') {           // 夹心酥饼：两片圆饼 + 中间奶白夹心
+      if (dy > -0.4 && dy < -0.18) c = mixRGB(accent, base, 0.55 + 0.08 * Math.sin(a2 * 3 + dy * 12));
       else { c = gr; if (dy > 0.3 && (dot2(0, 0, 0.1, 0.1) || dot2(0.34, 0.3, 0.08, 0.08) || dot2(-0.34, 0.3, 0.08, 0.08) || dot2(0.34, -0.3, 0.08, 0.08) || dot2(-0.34, -0.3, 0.08, 0.08))) c = mixRGB(accent, base, 0.4); }
     }
     else if (style === 'perlite') {            // 珍珠岩：浅色颗粒 + 灰裂纹
@@ -5908,40 +5987,40 @@ const TOYS = {
 const FLAVORS = [
   // 烘焙甜点
   ['烘焙甜点','caramelToast','焦糖脆皮吐司',toastSlice,[244,206,146],[150,84,36],'toast',0xffffff,0,0.82,'酥皮,薄脆','',[[255,240,206]]],
-  ['烘焙甜点','saltBread','盐面包',breadShape,[238,196,126],[255,244,214],'dots',0xffffff,0,0.8,'酥皮,薄脆',''],
-  ['烘焙甜点','custardBun','奶黄流心包',bunShape,[255,224,142],[255,176,38],'top',0xffffff,[255,188,52],0.8,'爆浆,夹心',''],
-  ['烘焙甜点','redBeanBun','红豆软面包',pullApartBun,[214,158,140],[132,54,66],'swirl',0xffffff,[140,52,66],0.8,'爆浆,夹心',''],
-  ['烘焙甜点','matchaTart','抹茶生巧塔',tartShell,[134,178,104],[228,206,158],'tartMatcha',0xffffff,0,0.84,'高透壳',''],
-  ['烘焙甜点','tiramisu','提拉米苏',cakeSlice,[214,178,136],[92,58,38],'tiramisu',0xffffff,0,0.78,'夹心,薄脆','',[[255,244,226]]],
-  ['烘焙甜点','strawberryMille','草莓千层',cakeWedge,[255,224,230],[232,72,96],'mille',0xffffff,0,0.86,'夹心,薄脆','HOT',[[255,250,244]]],
-  ['烘焙甜点','cheeseTart','芝士蛋挞',eggTartShape,[255,210,110],[214,132,46],'eggTart',0xffffff,[255,180,60],0.82,'爆浆',''],
+  ['烘焙甜点','saltBread','盐面包',breadShape,[226,170,96],[255,246,220],'saltBread',0xffffff,0,0.8,'酥皮,薄脆',''],
+  ['烘焙甜点','custardBun','奶黄流心包',bunShape,[248,206,110],[255,176,38],'top',0xffffff,[255,188,52],0.8,'爆浆,夹心',''],
+  ['烘焙甜点','redBeanBun','红豆软面包',pullApartBun,[206,138,104],[132,54,66],'swirl',0xffffff,[140,52,66],0.8,'爆浆,夹心',''],
+  ['烘焙甜点','matchaTart','抹茶生巧塔',tartShell,[108,162,80],[228,206,158],'tartMatcha',0xffffff,0,0.84,'高透壳',''],
+  ['烘焙甜点','tiramisu','提拉米苏',cakeSlice,[206,168,124],[92,58,38],'tiramisu',0xffffff,0,0.78,'夹心,薄脆','',[[255,244,226]]],
+  ['烘焙甜点','strawberryMille','草莓千层',cakeWedge,[248,212,220],[232,72,96],'mille',0xffffff,0,0.86,'夹心,薄脆','HOT',[[255,250,244]]],
+  ['烘焙甜点','cheeseTart','芝士蛋挞',eggTartShape,[255,196,86],[214,132,46],'eggTart',0xffffff,[255,180,60],0.82,'爆浆',''],
   // 糖果巧克力
-  ['糖果巧克力','candyApple','薄脆苹果糖',candyAppleShape,[238,72,68],[255,246,220],'gloss',0xffffff,0,0.88,'糖壳,高透壳','HOT'],
-  ['糖果巧克力','tanghulu','冰糖葫芦',tanghuluShape,[222,48,58],[236,206,150],'tanghulu',0xffffff,0,0.9,'糖壳,高透壳',''],
-  ['糖果巧克力','toffee','太妃糖脆',candyCube,[206,132,62],[140,76,30],'toffee',0xffe0a8,0,0.45,'糖壳',''],
+  ['糖果巧克力','candyApple','薄脆苹果糖',candyAppleShape,[214,46,46],[255,246,220],'candyApple',0xffffff,0,0.88,'糖壳,高透壳','HOT'],
+  ['糖果巧克力','tanghulu','冰糖葫芦',tanghuluShape,[196,36,44],[236,206,150],'tanghulu',0xffffff,0,0.9,'糖壳,高透壳',''],
+  ['糖果巧克力','toffee','太妃糖脆',candyCube,[178,104,44],[120,64,26],'toffee',0xffe0a8,0,0.45,'糖壳',''],
   ['糖果巧克力','marshmallow','棉花糖脆',marshmallowPuff,[255,240,246],[255,170,200],'swirl',0xffffff,0,0.9,'高透壳',''],
   ['糖果巧克力','popCandy','跳跳糖球',popBall,[255,198,224],[120,200,255],'dots',0xffffff,0,0.88,'糖壳,踩雪声',''],
-  ['糖果巧克力','mintCandy','薄荷冰糖',mintPillow,[176,238,214],[255,255,255],'stripe',0xffffff,0,0.88,'糖壳',''],
+  ['糖果巧克力','mintCandy','薄荷冰糖',mintPillow,[128,214,180],[255,255,255],'stripe',0xffffff,0,0.88,'糖壳',''],
   ['糖果巧克力','rainbowShell','彩虹糖壳',rainbowDome,[255,196,214],[140,206,255],'rainbow',0xffffff,0,0.9,'糖壳,高透壳','',[[255,150,170],[255,214,130],[150,214,255],[170,230,180]]],
   ['糖果巧克力','hazelnutWhite','榛果白巧',truffleBall,[248,232,202],[138,88,48],'truffle',0xfff5e2,0,0.6,'夹心',''],
   // 水果鲜食
-  ['水果鲜食','blueberry','蓝莓爆浆',blueberryFruit,[86,86,178],[180,120,230],'blueberry',0xffffff,[110,66,196],0.82,'爆浆',''],
-  ['水果鲜食','greenGrape','青提冰壳',grapeBerry,[176,224,126],[110,178,76],'gloss',0xffffff,[166,224,110],0.88,'爆浆,冷藏更脆','HOT'],
+  ['水果鲜食','blueberry','蓝莓爆浆',blueberryFruit,[72,72,152],[180,120,230],'blueberry',0xffffff,[110,66,196],0.82,'爆浆',''],
+  ['水果鲜食','greenGrape','青提冰壳',grapeBerry,[152,206,104],[104,172,70],'gloss',0xffffff,[166,224,110],0.88,'爆浆,冷藏更脆','HOT'],
   ['水果鲜食','lycheeIce','荔枝冰球',lycheeBall,[255,232,236],[232,120,146],'lychee',0xffffff,[255,200,214],0.9,'爆浆,冷藏更脆',''],
   ['水果鲜食','mangoPomelo','杨枝甘露',pomeloBowl,[255,206,88],[255,150,96],'pomelo',0xffffff,[255,182,64],0.86,'爆浆','',[[255,250,240],[255,236,220]]],
-  ['水果鲜食','dragonFruit','火龙果脆',dragonFruitShape,[242,96,148],[70,140,62],'dragon',0xffffff,[226,72,126],0.82,'爆浆',''],
-  ['水果鲜食','figCut','无花果奶酥',figShape,[168,94,132],[242,186,204],'fig',0xffffff,[214,92,126],0.84,'爆浆','',[[214,92,126]]],
+  ['水果鲜食','dragonFruit','火龙果脆',dragonFruitShape,[224,80,132],[70,140,62],'dragon',0xffffff,[226,72,126],0.82,'爆浆',''],
+  ['水果鲜食','figCut','无花果奶酥',figShape,[148,78,114],[242,186,204],'fig',0xffffff,[214,92,126],0.84,'爆浆','',[[214,92,126]]],
   ['水果鲜食','persimmon','脆皮柿饼',persimmonShape,[238,142,60],[255,224,180],'persimmon',0xffffff,0,0.8,'薄脆','',[[106,132,66]]],
   ['水果鲜食','pineappleIce','凤梨爆浆',pineappleFruit,[246,196,72],[196,128,36],'pineapple',0xffffff,[250,206,88],0.86,'爆浆,冷藏更脆','NEW',[[92,146,72],[255,232,160]]],
   // 咸口炸物
-  ['咸口炸物','guoba','锅巴脆片',guobaCrisp,[226,176,92],[168,108,42],'guoba',0xffffff,0,0.7,'薄脆,踩雪声','HOT'],
-  ['咸口炸物','riceCracker','米饼脆片',riceDisc,[248,240,222],[214,196,164],'riceDisc',0xffffff,0,0.72,'薄脆,踩雪声',''],
-  ['咸口炸物','tempuraShrimp','天妇罗炸虾',shrimpShape,[242,196,118],[226,112,66],'shrimp',0xffffff,0,0.7,'酥皮,薄脆',''],
-  ['咸口炸物','springRoll','酥炸春卷',springRollShape,[234,172,82],[168,96,38],'springRoll',0xffffff,0,0.68,'酥皮,薄脆',''],
-  ['咸口炸物','wontonCrisp','薄脆馄饨皮',wontonSheet,[244,214,156],[212,166,96],'wonton',0xffffff,0,0.86,'薄脆,高透壳',''],
-  ['咸口炸物','potatoBall','脆皮薯球',potatoBallShape,[236,178,82],[186,118,42],'dots',0xffffff,0,0.66,'酥皮,踩雪声',''],
+  ['咸口炸物','guoba','锅巴脆片',guobaCrisp,[204,150,70],[150,92,34],'guoba',0xffffff,0,0.7,'薄脆,踩雪声','HOT'],
+  ['咸口炸物','riceCracker','米饼脆片',riceDisc,[248,240,222],[196,150,84],'riceDisc',0xffffff,0,0.72,'薄脆,踩雪声',''],
+  ['咸口炸物','tempuraShrimp','天妇罗炸虾',shrimpShape,[222,166,84],[214,96,50],'shrimp',0xffffff,0,0.7,'酥皮,薄脆',''],
+  ['咸口炸物','springRoll','酥炸春卷',springRollShape,[212,146,60],[150,82,30],'springRoll',0xffffff,0,0.68,'酥皮,薄脆',''],
+  ['咸口炸物','wontonCrisp','薄脆馄饨皮',wontonSheet,[228,190,118],[196,146,78],'wonton',0xffffff,0,0.86,'薄脆,高透壳',''],
+  ['咸口炸物','potatoBall','脆皮薯球',potatoBallShape,[214,154,64],[172,104,36],'potatoBall',0xffffff,0,0.66,'酥皮,踩雪声',''],
   ['咸口炸物','highlandPotato','高原小土豆',potatoShape,[214,172,122],[148,104,64],'potatoSkin',0xe8cfa8,0,0.55,'酥皮',''],
-  ['咸口炸物','seaweedRoll','海苔肉松卷',rollSlice,[92,118,74],[232,190,124],'rollSlice',0xffffff,0,0.7,'夹心,薄脆','',[[240,140,70]]],
+  ['咸口炸物','seaweedRoll','海苔肉松卷',rollSlice,[64,92,52],[232,190,124],'rollSlice',0xffffff,0,0.7,'夹心,薄脆','',[[240,140,70]]],
   // 饮品冰品
   ['饮品冰品','iceFruitTea','冰果茶',masonJar,[255,204,128],[236,110,86],'fruitTea',0xffffff,[255,166,92],0.88,'爆浆,冷藏更脆','',[[255,250,242]]],
   ['饮品冰品','oolongFoam','乌龙茶脆盖',foamGlass,[196,148,92],[248,236,214],'foamGlass',0xffffff,0,0.84,'夹心',''],
@@ -5962,7 +6041,7 @@ const FLAVORS = [
   ['萌系潮玩','gummyBear','小熊软糖',gummyBearShape,[255,146,178],[255,204,220],'gummy',0xffffff,0,0.9,'高透壳,冷藏更脆',''],
   // 饼干威化
   ['饼干威化','butterCookie','黄油曲奇',scallopCookie,[240,196,126],[156,96,46],'cookieButter',0xffffff,0,0.76,'酥皮,薄脆',''],
-  ['饼干威化','chocoCookie','巧克力曲奇',chunkyCookie,[206,152,104],[76,44,28],'cookieChips',0xffffff,0,0.74,'酥皮,夹心',''],
+  ['饼干威化','chocoCookie','巧克力曲奇',chunkyCookie,[184,126,80],[64,36,22],'cookieChips',0xffffff,0,0.74,'酥皮,夹心',''],
   ['饼干威化','creamWafer','奶油威化',waferBar,[248,226,186],[255,252,240],'wafer',0xffffff,0,0.84,'夹心,薄脆',''],
   ['饼干威化','cocoaWafer','可可威化',chocoWafer,[136,88,62],[224,190,154],'wafer',0xffffff,0,0.8,'夹心,薄脆',''],
   ['饼干威化','berryWafer','草莓威化',waferRoll,[255,200,214],[232,80,108],'waferRoll',0xffffff,0,0.86,'夹心,薄脆',''],
@@ -6016,13 +6095,15 @@ const FLAVORS = [
   ['彩妆香氛','settingSpray','定妆喷雾',aerosolCan,[186,232,224],[250,252,250],'aerosol',0xffffff,[180,232,224],0.88,'爆浆,冷藏更脆',''],
   ['彩妆香氛','lipScrub','蜜糖唇部磨砂膏',scrubPot,[246,196,196],[255,226,206],'scrubPot',0xffffff,0,0.82,'夹心,糖壳',''],
 ];
-for (const [cat, key, name, shape, base, accent, style, shell, juice, clear, tags, badge, extra] of FLAVORS) {
+const FOOD_CATS = new Set(['烘焙甜点', '糖果巧克力', '水果鲜食', '咸口炸物', '饮品冰品', '饼干威化', '奶茶特调']);
+for (const [cat, key, name, shape, base, accent, style, shell, juice, clear, tags, badge, extra, parts, bodyTint] of FLAVORS) {
   TOYS[key] = {
     shape, face: () => flavorTex({ key, seed: 211 + key.length * 37 + key.charCodeAt(0) * 3, base, accent, style, extra }),
     wax: true, shellColor: shell, clear, shellT: 0.05,
     yolk: !!juice,
     juice: juice ? { color: rgbHex(juice), atten: rgbHex(juice.map(v => v * 0.85)), stain: juice.map(v => v / 255) } : null,
-    tint: [0.92, 0.88, 0.86], feel: juice ? EGG_FEEL : CLAY_FEEL, look: CLAY_LOOK
+    tint: [0.92, 0.88, 0.86], bodyTint: bodyTint || (FOOD_CATS.has(cat) ? [0.84, 0.81, 0.81] : null), feel: juice ? EGG_FEEL : CLAY_FEEL, look: CLAY_LOOK,
+    parts: parts || null
   };
 }
 
@@ -6261,6 +6342,7 @@ function loadToy(name) {
   yolkClear();
   resetCrumbs();
   topMesh.visible = false;
+  buildParts(toy.parts || null);
   shell.visible = !!toy.wax; shellDepth.visible = false; iceStick.visible = !!toy.stick; bag.visible = !!toy.bag; beadMesh.visible = !!toy.beads && !toy.bricks && !toy.bigBeads; brickMesh.visible = !!toy.bricks; BB.mesh.visible = !!toy.bigBeads; if (toy.beads) bear.visible = false; bubMesh.visible = glitMesh.visible = !!toy.fizz; pawMesh.visible = false; for (const g of FIZZ.models || []) g.visible = false; soapMesh.visible = crumbMesh.visible = !!toy.soap; if (toy.soap) bear.visible = false; for (const m of shardMeshes) m.visible = !!toy.fizz;
   { const L = toy.bagLook || [0.16, 0.14, 1]; bag.material.color.set(toy.bagColor || 0xffffff); Object.assign(bag.material, { opacity: L[0], roughness: L[1], clearcoat: L[2], envMapIntensity: L[3] || 1, clearcoatRoughness: L[3] ? 0.02 : 0.08 }); }      // 外面那层皮：不透明度 / 粗糙度 / 清漆
   if (toy.fluid) { fluidProfile('slime'); slimeReset(); applyFeel(); updateCrackHud(); return; }
@@ -7909,7 +7991,6 @@ document.getElementById('copyWishBtn').onclick = async () => {
   catch (e) { showToast('许愿文案：' + txt, 4000); }
 };
 
-window.__nie = { PRO, setTempMode, setTray, openDiyStudio, peelWaxAt, detachShard, shDet, SO, NSO, FIZZ, get volScale() { return volScale; }, stain, knead, colDir, camera, controls, press, q, pos, vel, fingers, get activity() { return activity; }, N, substep, volumeAndGrad, get V0() { return V0; }, loadToy, advance, sfx, waxSt, WAX, shell, YOLK, SL, MCG, sp, sv, slimeStep, slimeSurface, slimeMesh, bondJ, get pairN() { return pairN; }, DEX, BLIND, SESSION, RARITY_OF, HIDDEN_KEYS, openDex, renderDex, openShareCard, buildShareCard, recordPinch, recorder, get playing() { return playing; }, openChalModal, startChal, endChal, CHAL, CHAL_RUN, chTick, decodeDiyCode, encodeDiyCode, applyDiyConfig, DIYC, renderDiyWorks, AIRK, startAir, stopAir, airTick, touches, onDown, onUp, FESTIVE, setupFestive, _p12: true };
 </script>
 </body>
 </html>
