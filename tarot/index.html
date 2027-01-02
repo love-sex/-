@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>塔罗牌阵 · 星语塔罗</title>
+<meta name="description" content="78 张公有领域韦特牌、6 种经典牌阵、正逆位中文牌义与本地综合解读。亲手选牌或随机抽牌，保存牌阵海报，数据只留在浏览器。">
+<link rel="stylesheet" href="tarot.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="/">← 返回工作台</a>
+    <h1>塔罗牌阵</h1>
+    <p>星 语 塔 罗 · 78 张 韦 特 牌</p>
+  </header>
+
+  <section class="card" id="setup">
+    <div class="field">
+      <label>想问什么（可不填）</label>
+      <input type="text" id="question" maxlength="80" placeholder="例如：接下来一个月，我该把精力放在哪里？">
+    </div>
+    <div class="spreads" id="spreadList"></div>
+    <div class="spread-desc" id="spreadDesc"></div>
+    <div class="actions">
+      <button class="btn primary" id="autoBtn">洗牌 · 帮我抽</button>
+      <button class="btn" id="manualBtn">亲手选牌</button>
+      <button class="btn ghost" id="dailyBtn">今日一牌</button>
+    </div>
+    <div class="hint">真随机洗牌 · 选牌前固定牌序与正逆位 · 提问与记录仅保存在本机浏览器</div>
+  </section>
+
+  <section class="card" id="picker" hidden>
+    <div class="picker-head" id="pickerHead"></div>
+    <div class="deck-grid" id="deckGrid"></div>
+    <div class="picker-foot">
+      <button class="btn ghost" id="cancelPick">重新洗牌</button>
+      <button class="btn primary" id="confirmPick">随机补齐并翻开</button>
+    </div>
+  </section>
+
+  <section class="card spread-panel" id="spreadPanel" hidden>
+    <div class="spread-head">
+      <div>
+        <div class="title" id="spreadTitle"></div>
+        <div class="meta" id="spreadMeta"></div>
+      </div>
+      <div class="mini-actions">
+        <button class="mini" id="revealAll">全部翻开</button>
+        <button class="mini" id="replayLink">复制牌阵链接</button>
+        <button class="mini" id="posterBtn">保存海报</button>
+        <button class="mini" id="againBtn">重新抽牌</button>
+      </div>
+    </div>
+    <div class="spread-stage" id="spreadStage"></div>
+    <div class="detail" id="detail"></div>
+    <div class="reading" id="reading"></div>
+    <div class="ai-box">
+      <button class="btn" id="copyPrompt">复制 AI 解读提示词</button>
+      <span>可粘贴给任意 AI 做更深入的个性化解读</span>
+    </div>
+  </section>
+
+  <section class="card history" id="historyCard">
+    <h2>最近记录 <button class="mini" id="clearHistory">清空</button></h2>
+    <div class="hist-list" id="historyList"></div>
+  </section>
+
+  <footer>
+    牌图采用公有领域 <a href="https://commons.wikimedia.org/wiki/Category:Rider-Waite-Smith_tarot_deck_(Geldard)" target="_blank" rel="noopener">Rider-Waite-Smith（1909）</a> 牌组<br>
+    功能参考开源项目 <a href="https://github.com/daman-ovo-0404/tarot-skill" target="_blank" rel="noopener">tarot-skill</a> 与 <a href="https://github.com/ekelen/tarot-api" target="_blank" rel="noopener">tarot-api</a><br>
+    仅供娱乐、创作与自我反思 · 重要决定请结合实际情况
+  </footer>
+</div>
+<div id="toast"></div>
+<script src="html2canvas.min.js"></script>
+<script src="cards.js"></script>
+<script src="tarot.js"></script>
+</body>
+</html>
