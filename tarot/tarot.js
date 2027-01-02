@@ -338,7 +338,7 @@
         ({ wands: 22, cups: 36, swords: 50, pents: 64 }[c.id.split('-')[0]] + Number(c.id.split('-')[1]) - 1);
       row += '<div style="width:100px;text-align:center;">' +
         '<div style="width:100px;height:171px;border-radius:6px;overflow:hidden;background:#f4ead6;border:1px solid #d4a948;">' +
-        '<div style="width:100%;height:100%;background-image:url(deck.jpg);background-size:800% 1000%;background-position:' +
+        '<div style="width:100%;height:100%;background-image:url(deck.jpg?v=1);background-size:800% 1000%;background-position:' +
         (col % 8) * 100 / 7 + '% ' + Math.floor(col / 8) * 100 / 9 + '%;' + (d.rev ? 'transform:rotate(180deg);' : '') + '"></div></div>' +
         '<div style="font-size:10px;color:#8a7d63;margin-top:4px;">' + escapeHtml(sp.pos[i].n) + '</div>' +
         '<div style="font-size:12px;color:#3d3222;font-weight:600;">' + escapeHtml(c.n) + (d.rev ? '·逆' : '·正') + '</div></div>';
