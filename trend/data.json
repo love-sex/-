@@ -1,6 +1,6 @@
 {
- "date": "2027-01-01",
- "generatedAt": "2027-01-01 11:53",
+ "date": "2027-01-02",
+ "generatedAt": "2027-01-02 11:34",
  "periods": {
   "daily": {
    "label": "今日",
@@ -11,8 +11,8 @@
      "name": "microsoft/vscode",
      "url": "https://github.com/microsoft/vscode",
      "descEn": "Visual Studio Code",
-     "stars": 194951,
-     "forks": 43571,
+     "stars": 194998,
+     "forks": 43572,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -30,8 +30,8 @@
      "name": "ultraworkers/claw-code",
      "url": "https://github.com/ultraworkers/claw-code",
      "descEn": "An agent-managed museum exhibit, built in Rust with Gajae-Code / LazyCodex — developed and maintained with no human intervention.",
-     "stars": 194024,
-     "forks": 106255,
+     "stars": 194014,
+     "forks": 106228,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [],
@@ -44,8 +44,8 @@
      "name": "ollama/ollama",
      "url": "https://github.com/ollama/ollama",
      "descEn": "Get up and running with Inkling, Kimi, GLM, MiniMax, DeepSeek, gpt-oss, Qwen, Gemma and other models.",
-     "stars": 192075,
-     "forks": 20046,
+     "stars": 192171,
+     "forks": 20074,
      "language": "Go",
      "langCN": "Go",
      "topics": [
@@ -60,29 +60,10 @@
     },
     {
      "rank": 4,
-     "name": "ohmyzsh/ohmyzsh",
-     "url": "https://github.com/ohmyzsh/ohmyzsh",
-     "descEn": "🙃 A delightful, community-driven framework for managing your zsh configuration. Built by 2,600+ contributors, with hundreds of plugins (git, rails, laravel, node, python, docker, kubectl, aws, and mor",
-     "stars": 191881,
-     "forks": 26465,
-     "language": "Shell",
-     "langCN": "Shell",
-     "topics": [
-      "cli",
-      "cli-app",
-      "oh-my-zsh",
-      "oh-my-zsh-plugin"
-     ],
-     "industry": "游戏",
-     "avatar": "https://github.com/ohmyzsh.png?size=64",
-     "desc": "🙃 一个令人愉快的、社区驱动的框架，用于管理您的 zsh 配置。由 2,600 多名贡献者构建，拥有数百个插件（git、rails、laravel、node、python、docker、kubectl、aws 和 mor）"
-    },
-    {
-     "rank": 5,
      "name": "Significant-Gravitas/AutoGPT",
      "url": "https://github.com/Significant-Gravitas/AutoGPT",
      "descEn": "AutoGPT gives you a team of AI experts for research, content, sales, and operations. Use the managed platform or self-host with your own infrastructure and model access.",
-     "stars": 188859,
+     "stars": 188879,
      "forks": 45740,
      "language": "Python",
      "langCN": "Python",
@@ -97,67 +78,45 @@
      "desc": "AutoGPT 为您提供一支由 AI 专家组成的团队，负责研究、内容、销售和运营。使用具有您自己的基础设施和模型访问权限的托管平台或自托管平台。"
     },
     {
+     "rank": 5,
+     "name": "msitarzewski/agency-agents",
+     "url": "https://github.com/msitarzewski/agency-agents",
+     "descEn": "A complete AI agency at your fingertips - From frontend wizards to Reddit community ninjas, from whimsy injectors to reality checkers. Each agent is a specialized expert with personality, processes, a",
+     "stars": 179541,
+     "forks": 29338,
+     "language": "Shell",
+     "langCN": "Shell",
+     "topics": [],
+     "industry": "游戏",
+     "avatar": "https://github.com/msitarzewski.png?size=64",
+     "desc": "触手可及的完整人工智能机构 - 从前端向导到 Reddit 社区忍者，从奇思妙想的注入者到现实检查者。每个代理都是一位专业的专家，具有个性、流程、"
+    },
+    {
      "rank": 6,
-     "name": "flutter/flutter",
-     "url": "https://github.com/flutter/flutter",
-     "descEn": "Flutter makes it easy and fast to build beautiful apps for mobile and beyond",
-     "stars": 181986,
-     "forks": 31547,
-     "language": "Dart",
-     "langCN": "Dart",
+     "name": "nextlevelbuilder/ui-ux-pro-max-skill",
+     "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
+     "descEn": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms.",
+     "stars": 178047,
+     "forks": 18379,
+     "language": "Python",
+     "langCN": "Python",
      "topics": [
-      "android",
-      "app-framework",
-      "cross-platform",
-      "dart"
+      "ai-skills",
+      "antigravity",
+      "claude",
+      "claude-code"
      ],
-     "industry": "移动端",
-     "avatar": "https://github.com/flutter.png?size=64",
-     "desc": "Flutter 让您可以轻松快速地为移动设备及其他领域构建精美的应用程序"
+     "industry": "AI · 大模型",
+     "avatar": "https://github.com/nextlevelbuilder.png?size=64",
+     "desc": "一种人工智能技能，为跨多个平台构建专业的 UI/UX 提供设计智能。"
     },
     {
      "rank": 7,
-     "name": "github/gitignore",
-     "url": "https://github.com/github/gitignore",
-     "descEn": "A collection of useful .gitignore templates",
-     "stars": 177704,
-     "forks": 81793,
-     "language": "",
-     "langCN": "",
-     "topics": [
-      "git",
-      "gitignore"
-     ],
-     "industry": "后端 · 服务",
-     "avatar": "https://github.com/github.png?size=64",
-     "desc": "有用的 .gitignore 模板集合"
-    },
-    {
-     "rank": 8,
-     "name": "twbs/bootstrap",
-     "url": "https://github.com/twbs/bootstrap",
-     "descEn": "The most popular HTML, CSS, and JavaScript framework for developing responsive, mobile first projects on the web.",
-     "stars": 175701,
-     "forks": 78565,
-     "language": "JavaScript",
-     "langCN": "JavaScript",
-     "topics": [
-      "bootstrap",
-      "css",
-      "css-framework",
-      "html"
-     ],
-     "industry": "前端 · 网页",
-     "avatar": "https://github.com/twbs.png?size=64",
-     "desc": "最流行的 HTML、CSS 和 JavaScript 框架，用于在 Web 上开发响应式、移动优先的项目。"
-    },
-    {
-     "rank": 9,
      "name": "huggingface/transformers",
      "url": "https://github.com/huggingface/transformers",
      "descEn": "🤗 Transformers: the model-definition framework for state-of-the-art machine learning models in text, vision, audio, and multimodal models, for both inference and training.",
-     "stars": 170570,
-     "forks": 35674,
+     "stars": 170627,
+     "forks": 35683,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -171,12 +130,12 @@
      "desc": "🤗 Transformers：文本、视觉、音频和多模态模型中最先进的机器学习模型的模型定义框架，用于推理和训练。"
     },
     {
-     "rank": 10,
+     "rank": 8,
      "name": "clash-verge-rev/clash-verge-rev",
      "url": "https://github.com/clash-verge-rev/clash-verge-rev",
      "descEn": "A modern GUI client based on Tauri, designed to run in Windows, macOS and Linux for tailored proxy experience. DESKTOP devices only.",
-     "stars": 169423,
-     "forks": 12059,
+     "stars": 169676,
+     "forks": 12073,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [
@@ -190,12 +149,31 @@
      "desc": "基于 Tauri 的现代 GUI 客户端，设计用于在 Windows、macOS 和 Linux 中运行，以提供定制的代理体验。仅限桌面设备。"
     },
     {
-     "rank": 11,
+     "rank": 9,
+     "name": "Graphify-Labs/graphify",
+     "url": "https://github.com/Graphify-Labs/graphify",
+     "descEn": "Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, e",
+     "stars": 168163,
+     "forks": 16222,
+     "language": "Python",
+     "langCN": "Python",
+     "topics": [
+      "ai-agents",
+      "antigravity",
+      "ast",
+      "claude-code"
+     ],
+     "industry": "AI · 大模型",
+     "avatar": "https://github.com/Graphify-Labs.png?size=64",
+     "desc": "将任何代码库及其文档、SQL 架构、配置和 PDF 转换为可查询的知识图。 Claude Code、Cursor、Codex 和 Gemini CLI 的 /graphify 技能：局部确定性 AST 解析、e"
+    },
+    {
+     "rank": 10,
      "name": "farion1231/cc-switch",
      "url": "https://github.com/farion1231/cc-switch",
      "descEn": "A cross-platform desktop All-in-One assistant for Claude Code, Codex, OpenCode,DeepSeek Harness and more. Only official website: ccswitch.io",
-     "stars": 165557,
-     "forks": 10707,
+     "stars": 165710,
+     "forks": 10714,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [
@@ -209,31 +187,12 @@
      "desc": "一款跨平台桌面一体式助手，适用于 Claude Code、Codex、OpenCode、DeepSeek Harness 等。唯一官方网站：ccswitch.io"
     },
     {
-     "rank": 12,
-     "name": "langgenius/dify",
-     "url": "https://github.com/langgenius/dify",
-     "descEn": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without reb",
-     "stars": 164054,
-     "forks": 26080,
-     "language": "Python",
-     "langCN": "Python",
-     "topics": [
-      "agent",
-      "agentic-ai",
-      "agentic-framework",
-      "agentic-workflow"
-     ],
-     "industry": "AI · 大模型",
-     "avatar": "https://github.com/langgenius.png?size=64",
-     "desc": "在一个协作工作空间上构建 Agentic 工作流程、RAG 管道，并提供丰富的 AI 模型和工具支持。在云、VPC 或自托管上部署，因此团队无需重新部署即可从原型转移到生产"
-    },
-    {
-     "rank": 13,
+     "rank": 11,
      "name": "open-webui/open-webui",
      "url": "https://github.com/open-webui/open-webui",
      "descEn": "User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
-     "stars": 162625,
-     "forks": 23547,
+     "stars": 162695,
+     "forks": 23557,
      "language": "Svelte",
      "langCN": "Svelte",
      "topics": [
@@ -247,12 +206,12 @@
      "desc": "用户友好的 AI 界面（支持 Ollama、OpenAI API...）"
     },
     {
-     "rank": 14,
+     "rank": 12,
      "name": "anthropics/claude-code",
      "url": "https://github.com/anthropics/claude-code",
      "descEn": "Claude Code is an agentic coding tool that lives in your terminal, understands your codebase, and helps you code faster by executing routine tasks, explaining complex code, and handling git workflows ",
-     "stars": 161141,
-     "forks": 24944,
+     "stars": 161211,
+     "forks": 24956,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [],
@@ -261,12 +220,12 @@
      "desc": "Claude Code 是一种代理编码工具，位于您的终端中，了解您的代码库，并通过执行例行任务、解释复杂代码和处理 git 工作流程来帮助您更快地编码"
     },
     {
-     "rank": 15,
+     "rank": 13,
      "name": "Snailclimb/JavaGuide",
      "url": "https://github.com/Snailclimb/JavaGuide",
      "descEn": "从 Java 面试到后端 + AI 全栈开发，覆盖 Java、Go、Python、计算机基础、数据库、分布式、高并发、系统设计、AI 应用开发和 Agent 面试。",
-     "stars": 160141,
-     "forks": 46021,
+     "stars": 160159,
+     "forks": 46020,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -280,12 +239,12 @@
      "desc": "从Java面试到头部+AI全栈开发，覆盖Java、Go、Python、计算机基础、数据库、全局、高并发、系统设计、AI应用开发和Agent面试。"
     },
     {
-     "rank": 16,
+     "rank": 14,
      "name": "Genymobile/scrcpy",
      "url": "https://github.com/Genymobile/scrcpy",
      "descEn": "Display and control your Android device",
-     "stars": 159842,
-     "forks": 14618,
+     "stars": 159952,
+     "forks": 14633,
      "language": "C",
      "langCN": "C",
      "topics": [
@@ -299,12 +258,12 @@
      "desc": "显示和控制您的 Android 设备"
     },
     {
-     "rank": 17,
+     "rank": 15,
      "name": "langflow-ai/langflow",
      "url": "https://github.com/langflow-ai/langflow",
      "descEn": "Langflow is a powerful tool for building and deploying AI-powered agents and workflows.",
-     "stars": 157623,
-     "forks": 10594,
+     "stars": 157631,
+     "forks": 10606,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -318,12 +277,12 @@
      "desc": "Langflow 是一个强大的工具，用于构建和部署人工智能驱动的代理和工作流程。"
     },
     {
-     "rank": 18,
+     "rank": 16,
      "name": "Comfy-Org/ComfyUI",
      "url": "https://github.com/Comfy-Org/ComfyUI",
      "descEn": "The most powerful and modular diffusion model GUI, api and backend with a graph/nodes interface. The fastest local inference engine in the world.",
-     "stars": 154149,
-     "forks": 18653,
+     "stars": 154318,
+     "forks": 18690,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -337,12 +296,12 @@
      "desc": "最强大的模块化扩散模型 GUI、API 和带有图形/节点接口的后端。世界上最快的本地推理引擎。"
     },
     {
-     "rank": 19,
+     "rank": 17,
      "name": "harry0703/MoneyPrinterTurbo",
      "url": "https://github.com/harry0703/MoneyPrinterTurbo",
      "descEn": "利用 AI 大模型和自动化工作流，根据主题或关键词一键生成高清短视频。Generate HD short videos from a topic or keyword with an automated AI workflow.",
-     "stars": 151650,
-     "forks": 24547,
+     "stars": 151748,
+     "forks": 24566,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -356,12 +315,12 @@
      "desc": "利用AI大模型和自动化工作流程，根据主题或关键词一键生成高清短视频。通过自动化AI工作流程从主题或关键词生成高清短视频。"
     },
     {
-     "rank": 20,
+     "rank": 18,
      "name": "langchain-ai/langchain",
      "url": "https://github.com/langchain-ai/langchain",
      "descEn": "The agent engineering platform.",
-     "stars": 151415,
-     "forks": 25428,
+     "stars": 151442,
+     "forks": 25434,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -375,12 +334,12 @@
      "desc": "代理工程平台。"
     },
     {
-     "rank": 21,
+     "rank": 19,
      "name": "Shubhamsaboo/awesome-llm-apps",
      "url": "https://github.com/Shubhamsaboo/awesome-llm-apps",
      "descEn": "100+ AI Agents, Agent Skills and RAG Apps - Free and Open Source.",
-     "stars": 150181,
-     "forks": 22221,
+     "stars": 150271,
+     "forks": 22238,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -394,12 +353,12 @@
      "desc": "100 多个 AI 代理、代理技能和 RAG 应用程序 - 免费且开源。"
     },
     {
-     "rank": 22,
+     "rank": 20,
      "name": "iptv-org/iptv",
      "url": "https://github.com/iptv-org/iptv",
      "descEn": "Collection of publicly available IPTV channels from all over the world",
-     "stars": 148417,
-     "forks": 8859,
+     "stars": 148517,
+     "forks": 8871,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -413,12 +372,12 @@
      "desc": "来自世界各地的公开 IPTV 频道集合"
     },
     {
-     "rank": 23,
+     "rank": 21,
      "name": "garrytan/gstack",
      "url": "https://github.com/garrytan/gstack",
      "descEn": "Ship agent-written code you can trust: review, QA, a destructive-command guard and PRs that carry their own evidence, for Claude Code and other coding agents.",
-     "stars": 146715,
-     "forks": 21590,
+     "stars": 146891,
+     "forks": 21605,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -432,11 +391,28 @@
      "desc": "交付您可以信任的代理编写的代码：针对 Claude Code 和其他编码代理的审查、QA、破坏性命令警卫和带有自己证据的 PR。"
     },
     {
-     "rank": 24,
+     "rank": 22,
+     "name": "ripienaar/free-for-dev",
+     "url": "https://github.com/ripienaar/free-for-dev",
+     "descEn": "A list of SaaS, PaaS and IaaS offerings that have free tiers of interest to devops and infradev",
+     "stars": 146807,
+     "forks": 16035,
+     "language": "HTML",
+     "langCN": "HTML",
+     "topics": [
+      "awesome-list",
+      "free-for-developers"
+     ],
+     "industry": "运维 · 云原生",
+     "avatar": "https://github.com/ripienaar.png?size=64",
+     "desc": "具有 devops 和 infradev 感兴趣的免费级别的 SaaS、PaaS 和 IaaS 产品列表"
+    },
+    {
+     "rank": 23,
      "name": "yangshun/tech-interview-handbook",
      "url": "https://github.com/yangshun/tech-interview-handbook",
      "descEn": "Curated coding interview preparation materials for busy software engineers",
-     "stars": 144268,
+     "stars": 144281,
      "forks": 16916,
      "language": "TypeScript",
      "langCN": "TypeScript",
@@ -451,12 +427,12 @@
      "desc": "为忙碌的软件工程师精心策划的编码面试准备材料"
     },
     {
-     "rank": 25,
+     "rank": 24,
      "name": "vercel/next.js",
      "url": "https://github.com/vercel/next.js",
      "descEn": "The React Framework",
-     "stars": 144235,
-     "forks": 32177,
+     "stars": 144255,
+     "forks": 32185,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -470,12 +446,31 @@
      "desc": "反应框架"
     },
     {
+     "rank": 25,
+     "name": "microsoft/PowerToys",
+     "url": "https://github.com/microsoft/PowerToys",
+     "descEn": "Microsoft PowerToys is a collection of utilities that supercharge productivity and customization on Windows",
+     "stars": 143422,
+     "forks": 8820,
+     "language": "C",
+     "langCN": "C",
+     "topics": [
+      "advanced-paste",
+      "color-picker",
+      "command-palette",
+      "desktop"
+     ],
+     "industry": "效率 · 办公",
+     "avatar": "https://github.com/microsoft.png?size=64",
+     "desc": "Microsoft PowerToys 是一系列实用程序，可提高 Windows 上的工作效率和自定义功能"
+    },
+    {
      "rank": 26,
      "name": "debpalash/VoiceStudio",
      "url": "https://github.com/debpalash/VoiceStudio",
      "descEn": "VoiceStudio is the open-source, fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
-     "stars": 138909,
-     "forks": 15588,
+     "stars": 139396,
+     "forks": 15635,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -490,30 +485,30 @@
     },
     {
      "rank": 27,
-     "name": "krahets/hello-algo",
-     "url": "https://github.com/krahets/hello-algo",
-     "descEn": "《Hello 算法》：动画图解、一键运行的数据结构与算法教程。支持简中、繁中、English、日本語、Русский、한국어，提供 Python, Java, C++, C, C#, JS, Go, Swift, Rust, Ruby, Kotlin, TS, Dart 等代码实现",
-     "stars": 133793,
-     "forks": 15594,
-     "language": "Python",
-     "langCN": "Python",
+     "name": "Leonxlnx/taste-skill",
+     "url": "https://github.com/Leonxlnx/taste-skill",
+     "descEn": "Agent skills that give coding agents taste: art direction, reference images and a browser check instead of generic AI pages",
+     "stars": 136331,
+     "forks": 9297,
+     "language": "JavaScript",
+     "langCN": "JavaScript",
      "topics": [
-      "algo",
-      "algorithm",
-      "algorithms",
-      "book"
+      "agent-skills",
+      "ai-agents",
+      "anti-slop",
+      "claude-code"
      ],
-     "industry": "学习 · 资源",
-     "avatar": "https://github.com/krahets.png?size=64",
-     "desc": "《Hello算法》：动画图解、一键运行的数据结构与算法教程。支持简中、繁中、英语、日本语、Русский、한국어，提供Python、Java、C++、C、C#、JS、Go、Swift、Rust、Ruby、Kotlin、TS、Dart等代码实现"
+     "industry": "AI · 大模型",
+     "avatar": "https://github.com/Leonxlnx.png?size=64",
+     "desc": "赋予编码代理品味的代理技能：艺术指导、参考图像和浏览器检查，而不是通用的 AI 页面"
     },
     {
      "rank": 28,
      "name": "shadcn-ui/ui",
      "url": "https://github.com/shadcn-ui/ui",
      "descEn": "Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own.",
-     "stars": 132180,
-     "forks": 11265,
+     "stars": 132262,
+     "forks": 11281,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -531,8 +526,8 @@
      "name": "earendil-works/pi",
      "url": "https://github.com/earendil-works/pi",
      "descEn": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
-     "stars": 130935,
-     "forks": 17082,
+     "stars": 131106,
+     "forks": 17098,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [],
@@ -545,8 +540,8 @@
      "name": "paperclipai/paperclip",
      "url": "https://github.com/paperclipai/paperclip",
      "descEn": "The open-source app everyone uses to manage agents at work",
-     "stars": 125979,
-     "forks": 20953,
+     "stars": 126259,
+     "forks": 20989,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -567,30 +562,11 @@
    "items": [
     {
      "rank": 1,
-     "name": "521xueweihan/HelloGitHub",
-     "url": "https://github.com/521xueweihan/HelloGitHub",
-     "descEn": ":octocat: 分享 GitHub 上有趣、入门级的开源项目。Share interesting, entry-level open source projects on GitHub.",
-     "stars": 199963,
-     "forks": 13649,
-     "language": "Python",
-     "langCN": "Python",
-     "topics": [
-      "awesome",
-      "github",
-      "hellogithub",
-      "python"
-     ],
-     "industry": "学习 · 资源",
-     "avatar": "https://github.com/521xueweihan.png?size=64",
-     "desc": ":octocat: 分享 GitHub 上有趣、入门级的开源项目。在 GitHub 上分享有趣的入门级开源项目。"
-    },
-    {
-     "rank": 2,
      "name": "microsoft/vscode",
      "url": "https://github.com/microsoft/vscode",
      "descEn": "Visual Studio Code",
-     "stars": 194951,
-     "forks": 43571,
+     "stars": 194998,
+     "forks": 43572,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -604,12 +580,12 @@
      "desc": "视觉工作室代码"
     },
     {
-     "rank": 3,
+     "rank": 2,
      "name": "ultraworkers/claw-code",
      "url": "https://github.com/ultraworkers/claw-code",
      "descEn": "An agent-managed museum exhibit, built in Rust with Gajae-Code / LazyCodex — developed and maintained with no human intervention.",
-     "stars": 194024,
-     "forks": 106255,
+     "stars": 194014,
+     "forks": 106228,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [],
@@ -618,12 +594,12 @@
      "desc": "一个由代理管理的博物馆展览，使用 Rust 和 Gajae-Code / LazyCodex 构建 - 无需人工干预即可开发和维护。"
     },
     {
-     "rank": 4,
+     "rank": 3,
      "name": "ollama/ollama",
      "url": "https://github.com/ollama/ollama",
      "descEn": "Get up and running with Inkling, Kimi, GLM, MiniMax, DeepSeek, gpt-oss, Qwen, Gemma and other models.",
-     "stars": 192075,
-     "forks": 20046,
+     "stars": 192171,
+     "forks": 20074,
      "language": "Go",
      "langCN": "Go",
      "topics": [
@@ -637,12 +613,12 @@
      "desc": "启动并运行 Inkling、Kimi、GLM、MiniMax、DeepSeek、gpt-oss、Qwen、Gemma 和其他模型。"
     },
     {
-     "rank": 5,
+     "rank": 4,
      "name": "ohmyzsh/ohmyzsh",
      "url": "https://github.com/ohmyzsh/ohmyzsh",
      "descEn": "🙃 A delightful, community-driven framework for managing your zsh configuration. Built by 2,600+ contributors, with hundreds of plugins (git, rails, laravel, node, python, docker, kubectl, aws, and mor",
-     "stars": 191881,
-     "forks": 26465,
+     "stars": 191923,
+     "forks": 26472,
      "language": "Shell",
      "langCN": "Shell",
      "topics": [
@@ -656,11 +632,11 @@
      "desc": "🙃 一个令人愉快的、社区驱动的框架，用于管理您的 zsh 配置。由 2,600 多名贡献者构建，拥有数百个插件（git、rails、laravel、node、python、docker、kubectl、aws 和 mor）"
     },
     {
-     "rank": 6,
+     "rank": 5,
      "name": "Significant-Gravitas/AutoGPT",
      "url": "https://github.com/Significant-Gravitas/AutoGPT",
      "descEn": "AutoGPT gives you a team of AI experts for research, content, sales, and operations. Use the managed platform or self-host with your own infrastructure and model access.",
-     "stars": 188859,
+     "stars": 188879,
      "forks": 45740,
      "language": "Python",
      "langCN": "Python",
@@ -675,12 +651,12 @@
      "desc": "AutoGPT 为您提供一支由 AI 专家组成的团队，负责研究、内容、销售和运营。使用具有您自己的基础设施和模型访问权限的托管平台或自托管平台。"
     },
     {
-     "rank": 7,
+     "rank": 6,
      "name": "flutter/flutter",
      "url": "https://github.com/flutter/flutter",
      "descEn": "Flutter makes it easy and fast to build beautiful apps for mobile and beyond",
-     "stars": 181986,
-     "forks": 31547,
+     "stars": 182006,
+     "forks": 31548,
      "language": "Dart",
      "langCN": "Dart",
      "topics": [
@@ -694,12 +670,12 @@
      "desc": "Flutter 让您可以轻松快速地为移动设备及其他领域构建精美的应用程序"
     },
     {
-     "rank": 8,
+     "rank": 7,
      "name": "f/prompts.chat",
      "url": "https://github.com/f/prompts.chat",
      "descEn": "f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
-     "stars": 181899,
-     "forks": 22982,
+     "stars": 181946,
+     "forks": 22994,
      "language": "MDX",
      "langCN": "MDX",
      "topics": [
@@ -713,12 +689,12 @@
      "desc": "F.K.A.很棒的 ChatGPT 提示。分享、发现并收集社区中的提示。免费和开源——为您的组织自行托管，并具有完全的隐私。"
     },
     {
-     "rank": 9,
+     "rank": 8,
      "name": "msitarzewski/agency-agents",
      "url": "https://github.com/msitarzewski/agency-agents",
      "descEn": "A complete AI agency at your fingertips - From frontend wizards to Reddit community ninjas, from whimsy injectors to reality checkers. Each agent is a specialized expert with personality, processes, a",
-     "stars": 179321,
-     "forks": 29299,
+     "stars": 179541,
+     "forks": 29338,
      "language": "Shell",
      "langCN": "Shell",
      "topics": [],
@@ -727,29 +703,12 @@
      "desc": "触手可及的完整人工智能机构 - 从前端向导到 Reddit 社区忍者，从奇思妙想的注入者到现实检查者。每个代理都是一位专业的专家，具有个性、流程、"
     },
     {
-     "rank": 10,
-     "name": "github/gitignore",
-     "url": "https://github.com/github/gitignore",
-     "descEn": "A collection of useful .gitignore templates",
-     "stars": 177704,
-     "forks": 81793,
-     "language": "",
-     "langCN": "",
-     "topics": [
-      "git",
-      "gitignore"
-     ],
-     "industry": "后端 · 服务",
-     "avatar": "https://github.com/github.png?size=64",
-     "desc": "有用的 .gitignore 模板集合"
-    },
-    {
-     "rank": 11,
+     "rank": 9,
      "name": "nextlevelbuilder/ui-ux-pro-max-skill",
      "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
      "descEn": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms.",
-     "stars": 177424,
-     "forks": 18315,
+     "stars": 178047,
+     "forks": 18379,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -763,12 +722,29 @@
      "desc": "一种人工智能技能，为跨多个平台构建专业的 UI/UX 提供设计智能。"
     },
     {
-     "rank": 12,
+     "rank": 10,
+     "name": "github/gitignore",
+     "url": "https://github.com/github/gitignore",
+     "descEn": "A collection of useful .gitignore templates",
+     "stars": 177710,
+     "forks": 81791,
+     "language": "",
+     "langCN": "",
+     "topics": [
+      "git",
+      "gitignore"
+     ],
+     "industry": "后端 · 服务",
+     "avatar": "https://github.com/github.png?size=64",
+     "desc": "有用的 .gitignore 模板集合"
+    },
+    {
+     "rank": 11,
      "name": "twbs/bootstrap",
      "url": "https://github.com/twbs/bootstrap",
      "descEn": "The most popular HTML, CSS, and JavaScript framework for developing responsive, mobile first projects on the web.",
-     "stars": 175701,
-     "forks": 78565,
+     "stars": 175709,
+     "forks": 78562,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -782,12 +758,12 @@
      "desc": "最流行的 HTML、CSS 和 JavaScript 框架，用于在 Web 上开发响应式、移动优先的项目。"
     },
     {
-     "rank": 13,
+     "rank": 12,
      "name": "huggingface/transformers",
      "url": "https://github.com/huggingface/transformers",
      "descEn": "🤗 Transformers: the model-definition framework for state-of-the-art machine learning models in text, vision, audio, and multimodal models, for both inference and training.",
-     "stars": 170570,
-     "forks": 35674,
+     "stars": 170627,
+     "forks": 35683,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -801,12 +777,12 @@
      "desc": "🤗 Transformers：文本、视觉、音频和多模态模型中最先进的机器学习模型的模型定义框架，用于推理和训练。"
     },
     {
-     "rank": 14,
+     "rank": 13,
      "name": "clash-verge-rev/clash-verge-rev",
      "url": "https://github.com/clash-verge-rev/clash-verge-rev",
      "descEn": "A modern GUI client based on Tauri, designed to run in Windows, macOS and Linux for tailored proxy experience. DESKTOP devices only.",
-     "stars": 169424,
-     "forks": 12059,
+     "stars": 169676,
+     "forks": 12073,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [
@@ -820,12 +796,12 @@
      "desc": "基于 Tauri 的现代 GUI 客户端，设计用于在 Windows、macOS 和 Linux 中运行，以提供定制的代理体验。仅限桌面设备。"
     },
     {
-     "rank": 15,
+     "rank": 14,
      "name": "Graphify-Labs/graphify",
      "url": "https://github.com/Graphify-Labs/graphify",
      "descEn": "Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, e",
-     "stars": 167614,
-     "forks": 16178,
+     "stars": 168163,
+     "forks": 16222,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -839,12 +815,12 @@
      "desc": "将任何代码库及其文档、SQL 架构、配置和 PDF 转换为可查询的知识图。 Claude Code、Cursor、Codex 和 Gemini CLI 的 /graphify 技能：局部确定性 AST 解析、e"
     },
     {
-     "rank": 16,
+     "rank": 15,
      "name": "farion1231/cc-switch",
      "url": "https://github.com/farion1231/cc-switch",
      "descEn": "A cross-platform desktop All-in-One assistant for Claude Code, Codex, OpenCode,DeepSeek Harness and more. Only official website: ccswitch.io",
-     "stars": 165557,
-     "forks": 10707,
+     "stars": 165710,
+     "forks": 10714,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [
@@ -858,12 +834,12 @@
      "desc": "一款跨平台桌面一体式助手，适用于 Claude Code、Codex、OpenCode、DeepSeek Harness 等。唯一官方网站：ccswitch.io"
     },
     {
-     "rank": 17,
+     "rank": 16,
      "name": "langgenius/dify",
      "url": "https://github.com/langgenius/dify",
      "descEn": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without reb",
-     "stars": 164055,
-     "forks": 26080,
+     "stars": 164097,
+     "forks": 26094,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -877,12 +853,12 @@
      "desc": "在一个协作工作空间上构建 Agentic 工作流程、RAG 管道，并提供丰富的 AI 模型和工具支持。在云、VPC 或自托管上部署，因此团队无需重新部署即可从原型转移到生产"
     },
     {
-     "rank": 18,
+     "rank": 17,
      "name": "open-webui/open-webui",
      "url": "https://github.com/open-webui/open-webui",
      "descEn": "User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
-     "stars": 162626,
-     "forks": 23547,
+     "stars": 162695,
+     "forks": 23557,
      "language": "Svelte",
      "langCN": "Svelte",
      "topics": [
@@ -896,12 +872,12 @@
      "desc": "用户友好的 AI 界面（支持 Ollama、OpenAI API...）"
     },
     {
-     "rank": 19,
+     "rank": 18,
      "name": "anthropics/claude-code",
      "url": "https://github.com/anthropics/claude-code",
      "descEn": "Claude Code is an agentic coding tool that lives in your terminal, understands your codebase, and helps you code faster by executing routine tasks, explaining complex code, and handling git workflows ",
-     "stars": 161141,
-     "forks": 24944,
+     "stars": 161211,
+     "forks": 24956,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [],
@@ -910,12 +886,12 @@
      "desc": "Claude Code 是一种代理编码工具，位于您的终端中，了解您的代码库，并通过执行例行任务、解释复杂代码和处理 git 工作流程来帮助您更快地编码"
     },
     {
-     "rank": 20,
+     "rank": 19,
      "name": "Snailclimb/JavaGuide",
      "url": "https://github.com/Snailclimb/JavaGuide",
      "descEn": "从 Java 面试到后端 + AI 全栈开发，覆盖 Java、Go、Python、计算机基础、数据库、分布式、高并发、系统设计、AI 应用开发和 Agent 面试。",
-     "stars": 160140,
-     "forks": 46021,
+     "stars": 160159,
+     "forks": 46020,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -929,12 +905,12 @@
      "desc": "从Java面试到头部+AI全栈开发，覆盖Java、Go、Python、计算机基础、数据库、全局、高并发、系统设计、AI应用开发和Agent面试。"
     },
     {
-     "rank": 21,
+     "rank": 20,
      "name": "Genymobile/scrcpy",
      "url": "https://github.com/Genymobile/scrcpy",
      "descEn": "Display and control your Android device",
-     "stars": 159842,
-     "forks": 14618,
+     "stars": 159952,
+     "forks": 14633,
      "language": "C",
      "langCN": "C",
      "topics": [
@@ -948,12 +924,12 @@
      "desc": "显示和控制您的 Android 设备"
     },
     {
-     "rank": 22,
+     "rank": 21,
      "name": "langflow-ai/langflow",
      "url": "https://github.com/langflow-ai/langflow",
      "descEn": "Langflow is a powerful tool for building and deploying AI-powered agents and workflows.",
-     "stars": 157623,
-     "forks": 10594,
+     "stars": 157631,
+     "forks": 10606,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -967,12 +943,12 @@
      "desc": "Langflow 是一个强大的工具，用于构建和部署人工智能驱动的代理和工作流程。"
     },
     {
-     "rank": 23,
+     "rank": 22,
      "name": "Comfy-Org/ComfyUI",
      "url": "https://github.com/Comfy-Org/ComfyUI",
      "descEn": "The most powerful and modular diffusion model GUI, api and backend with a graph/nodes interface. The fastest local inference engine in the world.",
-     "stars": 154149,
-     "forks": 18653,
+     "stars": 154318,
+     "forks": 18690,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -986,12 +962,12 @@
      "desc": "最强大的模块化扩散模型 GUI、API 和带有图形/节点接口的后端。世界上最快的本地推理引擎。"
     },
     {
-     "rank": 24,
+     "rank": 23,
      "name": "harry0703/MoneyPrinterTurbo",
      "url": "https://github.com/harry0703/MoneyPrinterTurbo",
      "descEn": "利用 AI 大模型和自动化工作流，根据主题或关键词一键生成高清短视频。Generate HD short videos from a topic or keyword with an automated AI workflow.",
-     "stars": 151650,
-     "forks": 24546,
+     "stars": 151749,
+     "forks": 24566,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1005,12 +981,12 @@
      "desc": "利用AI大模型和自动化工作流程，根据主题或关键词一键生成高清短视频。通过自动化AI工作流程从主题或关键词生成高清短视频。"
     },
     {
-     "rank": 25,
+     "rank": 24,
      "name": "langchain-ai/langchain",
      "url": "https://github.com/langchain-ai/langchain",
      "descEn": "The agent engineering platform.",
-     "stars": 151415,
-     "forks": 25428,
+     "stars": 151442,
+     "forks": 25434,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1024,12 +1000,12 @@
      "desc": "代理工程平台。"
     },
     {
-     "rank": 26,
+     "rank": 25,
      "name": "Shubhamsaboo/awesome-llm-apps",
      "url": "https://github.com/Shubhamsaboo/awesome-llm-apps",
      "descEn": "100+ AI Agents, Agent Skills and RAG Apps - Free and Open Source.",
-     "stars": 150181,
-     "forks": 22221,
+     "stars": 150271,
+     "forks": 22238,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1043,12 +1019,12 @@
      "desc": "100 多个 AI 代理、代理技能和 RAG 应用程序 - 免费且开源。"
     },
     {
-     "rank": 27,
+     "rank": 26,
      "name": "iptv-org/iptv",
      "url": "https://github.com/iptv-org/iptv",
      "descEn": "Collection of publicly available IPTV channels from all over the world",
-     "stars": 148417,
-     "forks": 8859,
+     "stars": 148517,
+     "forks": 8871,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1062,12 +1038,12 @@
      "desc": "来自世界各地的公开 IPTV 频道集合"
     },
     {
-     "rank": 28,
+     "rank": 27,
      "name": "garrytan/gstack",
      "url": "https://github.com/garrytan/gstack",
      "descEn": "Ship agent-written code you can trust: review, QA, a destructive-command guard and PRs that carry their own evidence, for Claude Code and other coding agents.",
-     "stars": 146715,
-     "forks": 21590,
+     "stars": 146892,
+     "forks": 21605,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1081,11 +1057,11 @@
      "desc": "交付您可以信任的代理编写的代码：针对 Claude Code 和其他编码代理的审查、QA、破坏性命令警卫和带有自己证据的 PR。"
     },
     {
-     "rank": 29,
+     "rank": 28,
      "name": "yangshun/tech-interview-handbook",
      "url": "https://github.com/yangshun/tech-interview-handbook",
      "descEn": "Curated coding interview preparation materials for busy software engineers",
-     "stars": 144268,
+     "stars": 144281,
      "forks": 16916,
      "language": "TypeScript",
      "langCN": "TypeScript",
@@ -1100,12 +1076,12 @@
      "desc": "为忙碌的软件工程师精心策划的编码面试准备材料"
     },
     {
-     "rank": 30,
+     "rank": 29,
      "name": "vercel/next.js",
      "url": "https://github.com/vercel/next.js",
      "descEn": "The React Framework",
-     "stars": 144235,
-     "forks": 32177,
+     "stars": 144255,
+     "forks": 32185,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -1119,12 +1095,12 @@
      "desc": "反应框架"
     },
     {
-     "rank": 31,
+     "rank": 30,
      "name": "debpalash/VoiceStudio",
      "url": "https://github.com/debpalash/VoiceStudio",
      "descEn": "VoiceStudio is the open-source, fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
-     "stars": 138909,
-     "forks": 15588,
+     "stars": 139397,
+     "forks": 15635,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1138,12 +1114,12 @@
      "desc": "VoiceStudio 是 ElevenLabs 的开源、完全本地化替代方案 — 提供 646 种语言的语音克隆、语音设计、视频配音、听写、转录和有声读物创建。"
     },
     {
-     "rank": 32,
+     "rank": 31,
      "name": "golang/go",
      "url": "https://github.com/golang/go",
      "descEn": "The Go programming language",
-     "stars": 138802,
-     "forks": 19627,
+     "stars": 138836,
+     "forks": 19629,
      "language": "Go",
      "langCN": "Go",
      "topics": [
@@ -1157,12 +1133,12 @@
      "desc": "Go 编程语言"
     },
     {
-     "rank": 33,
+     "rank": 32,
      "name": "excalidraw/excalidraw",
      "url": "https://github.com/excalidraw/excalidraw",
      "descEn": "Virtual whiteboard for sketching hand-drawn like diagrams",
-     "stars": 138411,
-     "forks": 16827,
+     "stars": 138456,
+     "forks": 16835,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1176,12 +1152,12 @@
      "desc": "用于绘制手绘图的虚拟白板"
     },
     {
-     "rank": 34,
+     "rank": 33,
      "name": "Leonxlnx/taste-skill",
      "url": "https://github.com/Leonxlnx/taste-skill",
      "descEn": "Agent skills that give coding agents taste: art direction, reference images and a browser check instead of generic AI pages",
-     "stars": 135965,
-     "forks": 9250,
+     "stars": 136332,
+     "forks": 9297,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -1195,12 +1171,12 @@
      "desc": "赋予编码代理品味的代理技能：艺术指导、参考图像和浏览器检查，而不是通用的 AI 页面"
     },
     {
-     "rank": 35,
+     "rank": 34,
      "name": "krahets/hello-algo",
      "url": "https://github.com/krahets/hello-algo",
      "descEn": "《Hello 算法》：动画图解、一键运行的数据结构与算法教程。支持简中、繁中、English、日本語、Русский、한국어，提供 Python, Java, C++, C, C#, JS, Go, Swift, Rust, Ruby, Kotlin, TS, Dart 等代码实现",
-     "stars": 133793,
-     "forks": 15594,
+     "stars": 133819,
+     "forks": 15596,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1214,12 +1190,12 @@
      "desc": "《Hello算法》：动画图解、一键运行的数据结构与算法教程。支持简中、繁中、英语、日本语、Русский、한국어，提供Python、Java、C++、C、C#、JS、Go、Swift、Rust、Ruby、Kotlin、TS、Dart等代码实现"
     },
     {
-     "rank": 36,
+     "rank": 35,
      "name": "shadcn-ui/ui",
      "url": "https://github.com/shadcn-ui/ui",
      "descEn": "Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own.",
-     "stars": 132180,
-     "forks": 11265,
+     "stars": 132262,
+     "forks": 11281,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1233,12 +1209,12 @@
      "desc": "可组合、可访问的组件，具有周到的默认值。使用您可以自定义、扩展和制作自己的代码构建您自己的组件库。"
     },
     {
-     "rank": 37,
+     "rank": 36,
      "name": "Panniantong/Agent-Reach",
      "url": "https://github.com/Panniantong/Agent-Reach",
      "descEn": "Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu — one CLI, zero API fees.",
-     "stars": 131816,
-     "forks": 11829,
+     "stars": 132258,
+     "forks": 11877,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1252,12 +1228,12 @@
      "desc": "让您的人工智能代理有一双能够看到整个互联网的眼睛。阅读和搜索 Twitter、Reddit、YouTube、GitHub、Bilibili、小红书 — 一个 CLI，零 API 费用。"
     },
     {
-     "rank": 38,
+     "rank": 37,
      "name": "earendil-works/pi",
      "url": "https://github.com/earendil-works/pi",
      "descEn": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
-     "stars": 130935,
-     "forks": 17082,
+     "stars": 131106,
+     "forks": 17098,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [],
@@ -1266,12 +1242,12 @@
      "desc": "AI代理工具包：统一LLM API、代理循环、TUI、编码代理CLI"
     },
     {
-     "rank": 39,
+     "rank": 38,
      "name": "JuliusBrussee/caveman",
      "url": "https://github.com/JuliusBrussee/caveman",
      "descEn": "why use many token when few token do trick. Skill + local proxy for coding agents: shorter answers, smaller tool output, every original recoverable.",
-     "stars": 129776,
-     "forks": 7621,
+     "stars": 129905,
+     "forks": 7636,
      "language": "Go",
      "langCN": "Go",
      "topics": [
@@ -1285,12 +1261,12 @@
      "desc": "当很少的令牌可以欺骗时为什么要使用很多令牌。编码代理的技能+本地代理：更短的答案，更小的工具输出，每个原始可恢复。"
     },
     {
-     "rank": 40,
+     "rank": 39,
      "name": "TauricResearch/TradingAgents",
      "url": "https://github.com/TauricResearch/TradingAgents",
      "descEn": "TradingAgents: Towards Agentic Finance Research",
-     "stars": 128121,
-     "forks": 24349,
+     "stars": 128220,
+     "forks": 24362,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1302,6 +1278,25 @@
      "industry": "AI · 大模型",
      "avatar": "https://github.com/TauricResearch.png?size=64",
      "desc": "TradingAgents：迈向代理金融研究"
+    },
+    {
+     "rank": 40,
+     "name": "kubernetes/kubernetes",
+     "url": "https://github.com/kubernetes/kubernetes",
+     "descEn": "Production-Grade Container Scheduling and Management",
+     "stars": 128123,
+     "forks": 44669,
+     "language": "Go",
+     "langCN": "Go",
+     "topics": [
+      "cncf",
+      "containers",
+      "go",
+      "kubernetes"
+     ],
+     "industry": "运维 · 云原生",
+     "avatar": "https://github.com/kubernetes.png?size=64",
+     "desc": "生产级容器调度和管理"
     }
    ]
   },
@@ -1311,30 +1306,11 @@
    "items": [
     {
      "rank": 1,
-     "name": "521xueweihan/HelloGitHub",
-     "url": "https://github.com/521xueweihan/HelloGitHub",
-     "descEn": ":octocat: 分享 GitHub 上有趣、入门级的开源项目。Share interesting, entry-level open source projects on GitHub.",
-     "stars": 199963,
-     "forks": 13649,
-     "language": "Python",
-     "langCN": "Python",
-     "topics": [
-      "awesome",
-      "github",
-      "hellogithub",
-      "python"
-     ],
-     "industry": "学习 · 资源",
-     "avatar": "https://github.com/521xueweihan.png?size=64",
-     "desc": ":octocat: 分享 GitHub 上有趣、入门级的开源项目。在 GitHub 上分享有趣的入门级开源项目。"
-    },
-    {
-     "rank": 2,
      "name": "microsoft/vscode",
      "url": "https://github.com/microsoft/vscode",
      "descEn": "Visual Studio Code",
-     "stars": 194951,
-     "forks": 43571,
+     "stars": 194998,
+     "forks": 43572,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1348,12 +1324,12 @@
      "desc": "视觉工作室代码"
     },
     {
-     "rank": 3,
+     "rank": 2,
      "name": "ultraworkers/claw-code",
      "url": "https://github.com/ultraworkers/claw-code",
      "descEn": "An agent-managed museum exhibit, built in Rust with Gajae-Code / LazyCodex — developed and maintained with no human intervention.",
-     "stars": 194024,
-     "forks": 106255,
+     "stars": 194014,
+     "forks": 106228,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [],
@@ -1362,12 +1338,12 @@
      "desc": "一个由代理管理的博物馆展览，使用 Rust 和 Gajae-Code / LazyCodex 构建 - 无需人工干预即可开发和维护。"
     },
     {
-     "rank": 4,
+     "rank": 3,
      "name": "ollama/ollama",
      "url": "https://github.com/ollama/ollama",
      "descEn": "Get up and running with Inkling, Kimi, GLM, MiniMax, DeepSeek, gpt-oss, Qwen, Gemma and other models.",
-     "stars": 192075,
-     "forks": 20046,
+     "stars": 192171,
+     "forks": 20074,
      "language": "Go",
      "langCN": "Go",
      "topics": [
@@ -1381,12 +1357,12 @@
      "desc": "启动并运行 Inkling、Kimi、GLM、MiniMax、DeepSeek、gpt-oss、Qwen、Gemma 和其他模型。"
     },
     {
-     "rank": 5,
+     "rank": 4,
      "name": "ohmyzsh/ohmyzsh",
      "url": "https://github.com/ohmyzsh/ohmyzsh",
      "descEn": "🙃 A delightful, community-driven framework for managing your zsh configuration. Built by 2,600+ contributors, with hundreds of plugins (git, rails, laravel, node, python, docker, kubectl, aws, and mor",
-     "stars": 191881,
-     "forks": 26465,
+     "stars": 191923,
+     "forks": 26472,
      "language": "Shell",
      "langCN": "Shell",
      "topics": [
@@ -1400,11 +1376,11 @@
      "desc": "🙃 一个令人愉快的、社区驱动的框架，用于管理您的 zsh 配置。由 2,600 多名贡献者构建，拥有数百个插件（git、rails、laravel、node、python、docker、kubectl、aws 和 mor）"
     },
     {
-     "rank": 6,
+     "rank": 5,
      "name": "Significant-Gravitas/AutoGPT",
      "url": "https://github.com/Significant-Gravitas/AutoGPT",
      "descEn": "AutoGPT gives you a team of AI experts for research, content, sales, and operations. Use the managed platform or self-host with your own infrastructure and model access.",
-     "stars": 188859,
+     "stars": 188879,
      "forks": 45740,
      "language": "Python",
      "langCN": "Python",
@@ -1419,12 +1395,12 @@
      "desc": "AutoGPT 为您提供一支由 AI 专家组成的团队，负责研究、内容、销售和运营。使用具有您自己的基础设施和模型访问权限的托管平台或自托管平台。"
     },
     {
-     "rank": 7,
+     "rank": 6,
      "name": "flutter/flutter",
      "url": "https://github.com/flutter/flutter",
      "descEn": "Flutter makes it easy and fast to build beautiful apps for mobile and beyond",
-     "stars": 181986,
-     "forks": 31547,
+     "stars": 182006,
+     "forks": 31548,
      "language": "Dart",
      "langCN": "Dart",
      "topics": [
@@ -1438,12 +1414,12 @@
      "desc": "Flutter 让您可以轻松快速地为移动设备及其他领域构建精美的应用程序"
     },
     {
-     "rank": 8,
+     "rank": 7,
      "name": "f/prompts.chat",
      "url": "https://github.com/f/prompts.chat",
      "descEn": "f.k.a. Awesome ChatGPT Prompts. Share, discover, and collect prompts from the community. Free and open source — self-host for your organization with complete privacy.",
-     "stars": 181899,
-     "forks": 22982,
+     "stars": 181946,
+     "forks": 22994,
      "language": "MDX",
      "langCN": "MDX",
      "topics": [
@@ -1457,12 +1433,12 @@
      "desc": "F.K.A.很棒的 ChatGPT 提示。分享、发现并收集社区中的提示。免费和开源——为您的组织自行托管，并具有完全的隐私。"
     },
     {
-     "rank": 9,
+     "rank": 8,
      "name": "msitarzewski/agency-agents",
      "url": "https://github.com/msitarzewski/agency-agents",
      "descEn": "A complete AI agency at your fingertips - From frontend wizards to Reddit community ninjas, from whimsy injectors to reality checkers. Each agent is a specialized expert with personality, processes, a",
-     "stars": 179321,
-     "forks": 29299,
+     "stars": 179541,
+     "forks": 29338,
      "language": "Shell",
      "langCN": "Shell",
      "topics": [],
@@ -1471,29 +1447,12 @@
      "desc": "触手可及的完整人工智能机构 - 从前端向导到 Reddit 社区忍者，从奇思妙想的注入者到现实检查者。每个代理都是一位专业的专家，具有个性、流程、"
     },
     {
-     "rank": 10,
-     "name": "github/gitignore",
-     "url": "https://github.com/github/gitignore",
-     "descEn": "A collection of useful .gitignore templates",
-     "stars": 177704,
-     "forks": 81793,
-     "language": "",
-     "langCN": "",
-     "topics": [
-      "git",
-      "gitignore"
-     ],
-     "industry": "后端 · 服务",
-     "avatar": "https://github.com/github.png?size=64",
-     "desc": "有用的 .gitignore 模板集合"
-    },
-    {
-     "rank": 11,
+     "rank": 9,
      "name": "nextlevelbuilder/ui-ux-pro-max-skill",
      "url": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
      "descEn": "An AI skill that provides design intelligence for building professional UI/UX across multiple platforms.",
-     "stars": 177424,
-     "forks": 18315,
+     "stars": 178048,
+     "forks": 18379,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1507,12 +1466,29 @@
      "desc": "一种人工智能技能，为跨多个平台构建专业的 UI/UX 提供设计智能。"
     },
     {
-     "rank": 12,
+     "rank": 10,
+     "name": "github/gitignore",
+     "url": "https://github.com/github/gitignore",
+     "descEn": "A collection of useful .gitignore templates",
+     "stars": 177710,
+     "forks": 81791,
+     "language": "",
+     "langCN": "",
+     "topics": [
+      "git",
+      "gitignore"
+     ],
+     "industry": "后端 · 服务",
+     "avatar": "https://github.com/github.png?size=64",
+     "desc": "有用的 .gitignore 模板集合"
+    },
+    {
+     "rank": 11,
      "name": "twbs/bootstrap",
      "url": "https://github.com/twbs/bootstrap",
      "descEn": "The most popular HTML, CSS, and JavaScript framework for developing responsive, mobile first projects on the web.",
-     "stars": 175702,
-     "forks": 78565,
+     "stars": 175709,
+     "forks": 78562,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -1526,12 +1502,12 @@
      "desc": "最流行的 HTML、CSS 和 JavaScript 框架，用于在 Web 上开发响应式、移动优先的项目。"
     },
     {
-     "rank": 13,
+     "rank": 12,
      "name": "huggingface/transformers",
      "url": "https://github.com/huggingface/transformers",
      "descEn": "🤗 Transformers: the model-definition framework for state-of-the-art machine learning models in text, vision, audio, and multimodal models, for both inference and training.",
-     "stars": 170570,
-     "forks": 35674,
+     "stars": 170627,
+     "forks": 35683,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1545,12 +1521,12 @@
      "desc": "🤗 Transformers：文本、视觉、音频和多模态模型中最先进的机器学习模型的模型定义框架，用于推理和训练。"
     },
     {
-     "rank": 14,
+     "rank": 13,
      "name": "clash-verge-rev/clash-verge-rev",
      "url": "https://github.com/clash-verge-rev/clash-verge-rev",
      "descEn": "A modern GUI client based on Tauri, designed to run in Windows, macOS and Linux for tailored proxy experience. DESKTOP devices only.",
-     "stars": 169424,
-     "forks": 12059,
+     "stars": 169678,
+     "forks": 12073,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [
@@ -1564,12 +1540,12 @@
      "desc": "基于 Tauri 的现代 GUI 客户端，设计用于在 Windows、macOS 和 Linux 中运行，以提供定制的代理体验。仅限桌面设备。"
     },
     {
-     "rank": 15,
+     "rank": 14,
      "name": "Graphify-Labs/graphify",
      "url": "https://github.com/Graphify-Labs/graphify",
      "descEn": "Turn any codebase, with its docs, SQL schemas, configs, and PDFs, into a queryable knowledge graph. A /graphify skill for Claude Code, Cursor, Codex, and Gemini CLI: local deterministic AST parsing, e",
-     "stars": 167614,
-     "forks": 16178,
+     "stars": 168163,
+     "forks": 16222,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1583,12 +1559,12 @@
      "desc": "将任何代码库及其文档、SQL 架构、配置和 PDF 转换为可查询的知识图。 Claude Code、Cursor、Codex 和 Gemini CLI 的 /graphify 技能：局部确定性 AST 解析、e"
     },
     {
-     "rank": 16,
+     "rank": 15,
      "name": "farion1231/cc-switch",
      "url": "https://github.com/farion1231/cc-switch",
      "descEn": "A cross-platform desktop All-in-One assistant for Claude Code, Codex, OpenCode,DeepSeek Harness and more. Only official website: ccswitch.io",
-     "stars": 165557,
-     "forks": 10707,
+     "stars": 165711,
+     "forks": 10714,
      "language": "Rust",
      "langCN": "Rust",
      "topics": [
@@ -1602,12 +1578,12 @@
      "desc": "一款跨平台桌面一体式助手，适用于 Claude Code、Codex、OpenCode、DeepSeek Harness 等。唯一官方网站：ccswitch.io"
     },
     {
-     "rank": 17,
+     "rank": 16,
      "name": "langgenius/dify",
      "url": "https://github.com/langgenius/dify",
      "descEn": "Build Agentic workflows, RAG pipelines, with rich AI model and tool support on one collaborative workspace. Deploy on cloud, VPC, or self-hosted, so teams move from prototype to production without reb",
-     "stars": 164055,
-     "forks": 26080,
+     "stars": 164097,
+     "forks": 26094,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1621,12 +1597,12 @@
      "desc": "在一个协作工作空间上构建 Agentic 工作流程、RAG 管道，并提供丰富的 AI 模型和工具支持。在云、VPC 或自托管上部署，因此团队无需重新部署即可从原型转移到生产"
     },
     {
-     "rank": 18,
+     "rank": 17,
      "name": "open-webui/open-webui",
      "url": "https://github.com/open-webui/open-webui",
      "descEn": "User-friendly AI Interface (Supports Ollama, OpenAI API, ...)",
-     "stars": 162626,
-     "forks": 23547,
+     "stars": 162696,
+     "forks": 23557,
      "language": "Svelte",
      "langCN": "Svelte",
      "topics": [
@@ -1640,12 +1616,12 @@
      "desc": "用户友好的 AI 界面（支持 Ollama、OpenAI API...）"
     },
     {
-     "rank": 19,
+     "rank": 18,
      "name": "anthropics/claude-code",
      "url": "https://github.com/anthropics/claude-code",
      "descEn": "Claude Code is an agentic coding tool that lives in your terminal, understands your codebase, and helps you code faster by executing routine tasks, explaining complex code, and handling git workflows ",
-     "stars": 161141,
-     "forks": 24944,
+     "stars": 161211,
+     "forks": 24956,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [],
@@ -1654,12 +1630,12 @@
      "desc": "Claude Code 是一种代理编码工具，位于您的终端中，了解您的代码库，并通过执行例行任务、解释复杂代码和处理 git 工作流程来帮助您更快地编码"
     },
     {
-     "rank": 20,
+     "rank": 19,
      "name": "Snailclimb/JavaGuide",
      "url": "https://github.com/Snailclimb/JavaGuide",
      "descEn": "从 Java 面试到后端 + AI 全栈开发，覆盖 Java、Go、Python、计算机基础、数据库、分布式、高并发、系统设计、AI 应用开发和 Agent 面试。",
-     "stars": 160140,
-     "forks": 46021,
+     "stars": 160159,
+     "forks": 46020,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -1673,12 +1649,12 @@
      "desc": "从Java面试到头部+AI全栈开发，覆盖Java、Go、Python、计算机基础、数据库、全局、高并发、系统设计、AI应用开发和Agent面试。"
     },
     {
-     "rank": 21,
+     "rank": 20,
      "name": "Genymobile/scrcpy",
      "url": "https://github.com/Genymobile/scrcpy",
      "descEn": "Display and control your Android device",
-     "stars": 159842,
-     "forks": 14618,
+     "stars": 159952,
+     "forks": 14633,
      "language": "C",
      "langCN": "C",
      "topics": [
@@ -1692,12 +1668,12 @@
      "desc": "显示和控制您的 Android 设备"
     },
     {
-     "rank": 22,
+     "rank": 21,
      "name": "github/spec-kit",
      "url": "https://github.com/github/spec-kit",
      "descEn": "💫 Toolkit to help you get started with SDD or any other process!",
-     "stars": 157793,
-     "forks": 14138,
+     "stars": 157946,
+     "forks": 14157,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1711,12 +1687,12 @@
      "desc": "💫 帮助您开始使用 SDD 或任何其他流程的工具包！"
     },
     {
-     "rank": 23,
+     "rank": 22,
      "name": "langflow-ai/langflow",
      "url": "https://github.com/langflow-ai/langflow",
      "descEn": "Langflow is a powerful tool for building and deploying AI-powered agents and workflows.",
-     "stars": 157623,
-     "forks": 10594,
+     "stars": 157631,
+     "forks": 10606,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1730,12 +1706,12 @@
      "desc": "Langflow 是一个强大的工具，用于构建和部署人工智能驱动的代理和工作流程。"
     },
     {
-     "rank": 24,
+     "rank": 23,
      "name": "Comfy-Org/ComfyUI",
      "url": "https://github.com/Comfy-Org/ComfyUI",
      "descEn": "The most powerful and modular diffusion model GUI, api and backend with a graph/nodes interface. The fastest local inference engine in the world.",
-     "stars": 154149,
-     "forks": 18653,
+     "stars": 154318,
+     "forks": 18690,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1749,12 +1725,12 @@
      "desc": "最强大的模块化扩散模型 GUI、API 和带有图形/节点接口的后端。世界上最快的本地推理引擎。"
     },
     {
-     "rank": 25,
+     "rank": 24,
      "name": "harry0703/MoneyPrinterTurbo",
      "url": "https://github.com/harry0703/MoneyPrinterTurbo",
      "descEn": "利用 AI 大模型和自动化工作流，根据主题或关键词一键生成高清短视频。Generate HD short videos from a topic or keyword with an automated AI workflow.",
-     "stars": 151651,
-     "forks": 24546,
+     "stars": 151749,
+     "forks": 24566,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1768,12 +1744,12 @@
      "desc": "利用AI大模型和自动化工作流程，根据主题或关键词一键生成高清短视频。通过自动化AI工作流程从主题或关键词生成高清短视频。"
     },
     {
-     "rank": 26,
+     "rank": 25,
      "name": "langchain-ai/langchain",
      "url": "https://github.com/langchain-ai/langchain",
      "descEn": "The agent engineering platform.",
-     "stars": 151415,
-     "forks": 25428,
+     "stars": 151442,
+     "forks": 25434,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1787,12 +1763,12 @@
      "desc": "代理工程平台。"
     },
     {
-     "rank": 27,
+     "rank": 26,
      "name": "Shubhamsaboo/awesome-llm-apps",
      "url": "https://github.com/Shubhamsaboo/awesome-llm-apps",
      "descEn": "100+ AI Agents, Agent Skills and RAG Apps - Free and Open Source.",
-     "stars": 150181,
-     "forks": 22221,
+     "stars": 150271,
+     "forks": 22238,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1806,12 +1782,12 @@
      "desc": "100 多个 AI 代理、代理技能和 RAG 应用程序 - 免费且开源。"
     },
     {
-     "rank": 28,
+     "rank": 27,
      "name": "iptv-org/iptv",
      "url": "https://github.com/iptv-org/iptv",
      "descEn": "Collection of publicly available IPTV channels from all over the world",
-     "stars": 148417,
-     "forks": 8859,
+     "stars": 148517,
+     "forks": 8871,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1825,12 +1801,12 @@
      "desc": "来自世界各地的公开 IPTV 频道集合"
     },
     {
-     "rank": 29,
+     "rank": 28,
      "name": "garrytan/gstack",
      "url": "https://github.com/garrytan/gstack",
      "descEn": "Ship agent-written code you can trust: review, QA, a destructive-command guard and PRs that carry their own evidence, for Claude Code and other coding agents.",
-     "stars": 146715,
-     "forks": 21590,
+     "stars": 146893,
+     "forks": 21605,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1844,11 +1820,11 @@
      "desc": "交付您可以信任的代理编写的代码：针对 Claude Code 和其他编码代理的审查、QA、破坏性命令警卫和带有自己证据的 PR。"
     },
     {
-     "rank": 30,
+     "rank": 29,
      "name": "yangshun/tech-interview-handbook",
      "url": "https://github.com/yangshun/tech-interview-handbook",
      "descEn": "Curated coding interview preparation materials for busy software engineers",
-     "stars": 144268,
+     "stars": 144281,
      "forks": 16916,
      "language": "TypeScript",
      "langCN": "TypeScript",
@@ -1863,12 +1839,12 @@
      "desc": "为忙碌的软件工程师精心策划的编码面试准备材料"
     },
     {
-     "rank": 31,
+     "rank": 30,
      "name": "vercel/next.js",
      "url": "https://github.com/vercel/next.js",
      "descEn": "The React Framework",
-     "stars": 144235,
-     "forks": 32177,
+     "stars": 144255,
+     "forks": 32185,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -1882,12 +1858,12 @@
      "desc": "反应框架"
     },
     {
-     "rank": 32,
+     "rank": 31,
      "name": "debpalash/VoiceStudio",
      "url": "https://github.com/debpalash/VoiceStudio",
      "descEn": "VoiceStudio is the open-source, fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
-     "stars": 138910,
-     "forks": 15588,
+     "stars": 139397,
+     "forks": 15635,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1901,12 +1877,12 @@
      "desc": "VoiceStudio 是 ElevenLabs 的开源、完全本地化替代方案 — 提供 646 种语言的语音克隆、语音设计、视频配音、听写、转录和有声读物创建。"
     },
     {
-     "rank": 33,
+     "rank": 32,
      "name": "golang/go",
      "url": "https://github.com/golang/go",
      "descEn": "The Go programming language",
-     "stars": 138802,
-     "forks": 19627,
+     "stars": 138836,
+     "forks": 19629,
      "language": "Go",
      "langCN": "Go",
      "topics": [
@@ -1920,12 +1896,12 @@
      "desc": "Go 编程语言"
     },
     {
-     "rank": 34,
+     "rank": 33,
      "name": "excalidraw/excalidraw",
      "url": "https://github.com/excalidraw/excalidraw",
      "descEn": "Virtual whiteboard for sketching hand-drawn like diagrams",
-     "stars": 138411,
-     "forks": 16827,
+     "stars": 138456,
+     "forks": 16835,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1939,12 +1915,12 @@
      "desc": "用于绘制手绘图的虚拟白板"
     },
     {
-     "rank": 35,
+     "rank": 34,
      "name": "Leonxlnx/taste-skill",
      "url": "https://github.com/Leonxlnx/taste-skill",
      "descEn": "Agent skills that give coding agents taste: art direction, reference images and a browser check instead of generic AI pages",
-     "stars": 135966,
-     "forks": 9250,
+     "stars": 136332,
+     "forks": 9297,
      "language": "JavaScript",
      "langCN": "JavaScript",
      "topics": [
@@ -1958,12 +1934,12 @@
      "desc": "赋予编码代理品味的代理技能：艺术指导、参考图像和浏览器检查，而不是通用的 AI 页面"
     },
     {
-     "rank": 36,
+     "rank": 35,
      "name": "krahets/hello-algo",
      "url": "https://github.com/krahets/hello-algo",
      "descEn": "《Hello 算法》：动画图解、一键运行的数据结构与算法教程。支持简中、繁中、English、日本語、Русский、한국어，提供 Python, Java, C++, C, C#, JS, Go, Swift, Rust, Ruby, Kotlin, TS, Dart 等代码实现",
-     "stars": 133793,
-     "forks": 15594,
+     "stars": 133819,
+     "forks": 15596,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -1977,12 +1953,12 @@
      "desc": "《Hello算法》：动画图解、一键运行的数据结构与算法教程。支持简中、繁中、英语、日本语、Русский、한국어，提供Python、Java、C++、C、C#、JS、Go、Swift、Rust、Ruby、Kotlin、TS、Dart等代码实现"
     },
     {
-     "rank": 37,
+     "rank": 36,
      "name": "shadcn-ui/ui",
      "url": "https://github.com/shadcn-ui/ui",
      "descEn": "Composable, accessible components with thoughtful defaults. Build your own component library with code you can customize, extend, and make your own.",
-     "stars": 132180,
-     "forks": 11265,
+     "stars": 132262,
+     "forks": 11281,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [
@@ -1996,12 +1972,12 @@
      "desc": "可组合、可访问的组件，具有周到的默认值。使用您可以自定义、扩展和制作自己的代码构建您自己的组件库。"
     },
     {
-     "rank": 38,
+     "rank": 37,
      "name": "Panniantong/Agent-Reach",
      "url": "https://github.com/Panniantong/Agent-Reach",
      "descEn": "Give your AI agent eyes to see the entire internet. Read & search Twitter, Reddit, YouTube, GitHub, Bilibili, XiaoHongShu — one CLI, zero API fees.",
-     "stars": 131816,
-     "forks": 11829,
+     "stars": 132259,
+     "forks": 11877,
      "language": "Python",
      "langCN": "Python",
      "topics": [
@@ -2015,12 +1991,12 @@
      "desc": "让您的人工智能代理有一双能够看到整个互联网的眼睛。阅读和搜索 Twitter、Reddit、YouTube、GitHub、Bilibili、小红书 — 一个 CLI，零 API 费用。"
     },
     {
-     "rank": 39,
+     "rank": 38,
      "name": "earendil-works/pi",
      "url": "https://github.com/earendil-works/pi",
      "descEn": "AI agent toolkit: unified LLM API, agent loop, TUI, coding agent CLI",
-     "stars": 130935,
-     "forks": 17082,
+     "stars": 131106,
+     "forks": 17098,
      "language": "TypeScript",
      "langCN": "TypeScript",
      "topics": [],
@@ -2029,11 +2005,11 @@
      "desc": "AI代理工具包：统一LLM API、代理循环、TUI、编码代理CLI"
     },
     {
-     "rank": 40,
+     "rank": 39,
      "name": "Chalarangelo/30-seconds-of-code",
      "url": "https://github.com/Chalarangelo/30-seconds-of-code",
      "descEn": "Coding articles to level up your development skills",
-     "stars": 129918,
+     "stars": 129923,
      "forks": 12497,
      "language": "JavaScript",
      "langCN": "JavaScript",
@@ -2046,6 +2022,25 @@
      "industry": "前端 · 网页",
      "avatar": "https://github.com/Chalarangelo.png?size=64",
      "desc": "编写文章以提高您的开发技能"
+    },
+    {
+     "rank": 40,
+     "name": "JuliusBrussee/caveman",
+     "url": "https://github.com/JuliusBrussee/caveman",
+     "descEn": "why use many token when few token do trick. Skill + local proxy for coding agents: shorter answers, smaller tool output, every original recoverable.",
+     "stars": 129905,
+     "forks": 7636,
+     "language": "Go",
+     "langCN": "Go",
+     "topics": [
+      "ai",
+      "anthropic",
+      "caveman",
+      "claude"
+     ],
+     "industry": "AI · 大模型",
+     "avatar": "https://github.com/JuliusBrussee.png?size=64",
+     "desc": "当很少的令牌可以欺骗时为什么要使用很多令牌。编码代理的技能+本地代理：更短的答案，更小的工具输出，每个原始可恢复。"
     }
    ]
   }
